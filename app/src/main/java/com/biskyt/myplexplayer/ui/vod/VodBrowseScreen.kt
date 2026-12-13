@@ -87,6 +87,7 @@ import com.biskyt.myplexplayer.ui.common.PillButton
 import com.biskyt.myplexplayer.ui.common.Poster
 import com.biskyt.myplexplayer.ui.common.PosterTile
 import com.biskyt.myplexplayer.ui.common.ProgressLine
+import com.biskyt.myplexplayer.ui.common.RatingBadge
 import com.biskyt.myplexplayer.ui.common.Tab
 import com.biskyt.myplexplayer.ui.common.TabScaffold
 import com.biskyt.myplexplayer.ui.common.afterRemoval
@@ -612,7 +613,13 @@ private fun androidx.compose.foundation.layout.BoxScope.Marks(card: VodCard, fav
             modifier = Modifier.align(Alignment.TopStart).padding(6.dp).size(16.dp)
         )
     }
-    card.partWatched?.let { ProgressLine(it, Modifier.align(Alignment.BottomCenter).padding(6.dp).fillMaxWidth()) }
+    // A film part watched has its progress there in place of its rating.
+    val played = card.partWatched
+    if (played != null) {
+        ProgressLine(played, Modifier.align(Alignment.BottomCenter).padding(6.dp).fillMaxWidth())
+    } else {
+        RatingBadge(card.rating)
+    }
 }
 
 /** "2019 · 1 h 52 min", or a series' "2021 · 24 episodes". */

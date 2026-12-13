@@ -165,6 +165,7 @@ private fun LazyListScope.vodResults(
                     card.title,
                     card.year?.toString().orEmpty(),
                     favourite = card.id in favourites,
+                    rating = card.rating,
                     onLongClick = { onOptions(Picked.Vod(type, card)) }
                 ) { nav.push(vodDetails(pid, type, card.id)) }
             }

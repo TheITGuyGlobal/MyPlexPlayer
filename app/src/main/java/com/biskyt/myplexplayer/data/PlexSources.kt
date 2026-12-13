@@ -322,7 +322,7 @@ class PlexSources(
             year = m.year,
             categoryId = library,
             posterUrl = image(client, m.thumb),
-            rating = null,
+            rating = defaultRating(m),
             added = m.addedAt ?: 0,
             extension = m.extension,
             position = position,
@@ -354,7 +354,7 @@ class PlexSources(
             year = s.year,
             categoryId = library,
             coverUrl = image(client, s.thumb),
-            rating = null,
+            rating = defaultRating(s),
             lastModified = s.addedAt ?: 0,
             position = position,
             syncStamp = stamp,
@@ -427,6 +427,12 @@ class PlexSources(
         return Triple(client, show, leaves)
     }
 
+    /**
+     * A title's default rating, for its poster (the owner, 2026-12-13): the server's own, not one of its scores by
+     * source. The audience's first, as the details page shows it when the server names no source.
+     */
+    private fun defaultRating(item: PlexItem) = item.audienceRating ?: item.rating
+
     private fun details(client: PlexClient, item: PlexItem) = scores(item).let { scores -> details(client, item, scores) }
 
     private fun details(client: PlexClient, item: PlexItem, scores: List<Score>) = VodDetails(
@@ -436,7 +442,7 @@ class PlexSources(
         backdropUrl = backdrop(client, item.art),
         posterUrl = image(client, item.thumb),
         // Only where the server names no source for it: otherwise its scores show, with their logos.
-        rating = (item.audienceRating ?: item.rating)?.takeIf { scores.isEmpty() },
+        rating = defaultRating(item)?.takeIf { scores.isEmpty() },
         contentRating = ageRating(item.contentRating),
         scores = scores,
         genres = item.genres.tags(),

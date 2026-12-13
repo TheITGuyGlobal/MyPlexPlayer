@@ -48,6 +48,7 @@ import com.biskyt.myplexplayer.ui.common.LocalAmbience
 import com.biskyt.myplexplayer.ui.common.NowNextLoader
 import com.biskyt.myplexplayer.ui.common.Poster
 import com.biskyt.myplexplayer.ui.common.ProgressLine
+import com.biskyt.myplexplayer.ui.common.RatingBadge
 import com.biskyt.myplexplayer.ui.common.Tab
 import com.biskyt.myplexplayer.ui.common.liveTvShown
 import com.biskyt.myplexplayer.ui.common.rememberMinuteClock
@@ -163,7 +164,7 @@ private fun LazyListScope.vodRows(
         item(key = "$key-$type") {
             PhoneSection(stringResource(title(type))) {
                 PhonePosterRow(cards, VodCard::id) { card ->
-                    PhonePoster(card.imageUrl, card.title, card.year?.toString().orEmpty(), onLongClick = {
+                    PhonePoster(card.imageUrl, card.title, card.year?.toString().orEmpty(), rating = card.rating, onLongClick = {
                         onOptions(type, card)
                     }) { onOpen(type, card) }
                 }
@@ -212,6 +213,8 @@ internal fun PhonePoster(
     width: Dp = PHONE_POSTER_WIDTH,
     progress: Float? = null,
     favourite: Boolean = false,
+    /** The server's rating, out of 10, in the poster's corner (see RatingBadge). */
+    rating: Double? = null,
     onLongClick: () -> Unit,
     onClick: () -> Unit
 ) {
@@ -224,7 +227,11 @@ internal fun PhonePoster(
         Box {
             // (Its initials, shown until the picture loads, are not read: the text under it is.)
             Poster(imageUrl, title, width, Modifier.clearAndSetSemantics {})
-            if (progress != null) ProgressLine(progress, Modifier.align(Alignment.BottomCenter).padding(8.dp), height = 4.dp)
+            if (progress != null) {
+                ProgressLine(progress, Modifier.align(Alignment.BottomCenter).padding(8.dp), height = 4.dp)
+            } else {
+                RatingBadge(rating)
+            }
             if (favourite) FavouriteMark(Modifier.align(Alignment.TopEnd).padding(6.dp))
         }
         Text(

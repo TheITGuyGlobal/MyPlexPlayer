@@ -428,6 +428,8 @@ data class VodCard(
     /** How far into a film, of how long, when it has been played. */
     val positionMs: Long? = null,
     val playedOfMs: Long? = null,
+    /** The server's own rating of it, out of 10, for its poster (see ratingText). */
+    val rating: Double? = null,
 ) {
     /** A film watched to the end, or a series with every episode watched. */
     val watched: Boolean
@@ -444,8 +446,8 @@ data class VodCard(
 // Every column of VodCard, so that Room maps each one: the running time, episodes and progress are only the grids' (see
 // gridQuery), so they are NULL here, as VodCard's defaults are.
 private const val CARD_EXTRAS = "NULL AS durationSec, NULL AS episodes, NULL AS positionMs, NULL AS playedOfMs"
-private const val MOVIE_CARD = "SELECT streamId AS id, title, year, posterUrl AS imageUrl, NULL AS unwatched, $CARD_EXTRAS"
-private const val SERIES_CARD = "SELECT seriesId AS id, title, year, coverUrl AS imageUrl, unwatched, $CARD_EXTRAS"
+private const val MOVIE_CARD = "SELECT streamId AS id, title, year, posterUrl AS imageUrl, NULL AS unwatched, rating, $CARD_EXTRAS"
+private const val SERIES_CARD = "SELECT seriesId AS id, title, year, coverUrl AS imageUrl, unwatched, rating, $CARD_EXTRAS"
 
 // Favourite movies and series of :pid (f is the favourite), and their order: the user's, else newest first.
 private const val MOVIE_FAVOURITES =
