@@ -608,6 +608,16 @@ touch. It's written in Kotlin with Compose for TV, Media3/ExoPlayer and Room.
       `entryOpens`.
     - This app's own: `openEntryForApp` (was `openGuideForApp`) still opens Home in place of the guide when the server
       has no Live TV.
+  - In 1.30.0: from 1.61.0 (merge `960976f`), the rating on film and series posters (the owner, 2026-12-13).
+    - Taken as MyTVPlayer has them: `RatingBadge` and `ratingText` (Components.kt; `starRating` deleted),
+      `FavouriteBadge`'s `BoxScope` content, `VodCard.rating` (the card queries and `gridQuery` select it) and
+      `PhonePoster`'s `rating`.
+    - This app's own: the rating is the server's default one (the owner: "Plex usually gives a default rating, as well
+      as per provider ratings. Only the default is needed for the posters"). The sync saves the title's own
+      `audienceRating`, else its `rating` (`PlexSources.defaultRating`), not a score by source. The films grid shows a
+      film's progress in place of its rating.
+    - Left out: its `validRating` (the details pages here show the details' rating only when the server lists no
+      scores) and its IPTV category parts.
   - 1.57.0 (short channel names, `ShortChannelNames`) does not apply. Each server has one Live TV category, and Plex
     names the channels, so no category name starts a channel's name.
   - 1.54.0 (merge `adc7ac3`, skip forward in paused live TV) does not apply. Plex Live TV is HLS here, and the play

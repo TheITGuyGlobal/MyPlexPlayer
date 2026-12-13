@@ -2,6 +2,9 @@
 
 Each version's section becomes its GitHub release notes, so it is written for the people using the app.
 
+## 1.30.0
+- Film and series posters show their rating in the corner.
+
 ## 1.29.2
 - MyTVLauncher can open the app's Search.
 

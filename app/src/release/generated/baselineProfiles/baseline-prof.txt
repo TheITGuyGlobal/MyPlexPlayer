@@ -29066,7 +29066,7 @@ HSPLcom/biskyt/myplexplayer/ui/vod/PlexDetailsPartsKt;->LabelRow(Ljava/util/List
 HSPLcom/biskyt/myplexplayer/ui/vod/PlexDetailsPartsKt;->genresOf(Ljava/util/List;)Ljava/lang/String;
 HSPLcom/biskyt/myplexplayer/ui/vod/PlexDetailsPartsKt;->runtimeOf(Ljava/lang/Integer;)Ljava/lang/String;
 HSPLcom/biskyt/myplexplayer/ui/vod/PlexDetailsPartsKt;->source(Lcom/biskyt/myplexplayer/AppContainer;JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
-HSPLcom/biskyt/myplexplayer/ui/vod/PlexDetailsPartsKt;->starRating(Ljava/lang/Double;)Ljava/lang/String;
+HSPLcom/biskyt/myplexplayer/ui/common/ComponentsKt;->ratingText(Ljava/lang/Double;)Ljava/lang/String;
 HSPLcom/biskyt/myplexplayer/ui/vod/PlexDetailsPartsKt;->trailerAction(Ljava/lang/Long;Lkotlin/jvm/functions/Function1;Lcom/biskyt/myplexplayer/core/tmdb/TmdbVideo;Lkotlin/jvm/functions/Function1;Z)Lcom/biskyt/myplexplayer/ui/common/ItemAction;
 HSPLcom/biskyt/myplexplayer/ui/vod/PlexDetailsPartsKt;->trailerButton(Ljava/lang/Long;Lkotlin/jvm/functions/Function1;Lcom/biskyt/myplexplayer/core/tmdb/TmdbVideo;Lkotlin/jvm/functions/Function1;Landroidx/compose/runtime/Composer;I)Lkotlin/jvm/functions/Function0;
 Lcom/biskyt/myplexplayer/ui/vod/PlexDetailsPartsKt$$ExternalSyntheticLambda2;

@@ -122,6 +122,7 @@ private fun PhoneGrid(vm: VodBrowseViewModel, pid: Long, items: LazyPagingItems<
                         card.year?.toString().orEmpty(),
                         width = width,
                         favourite = card.id in favourites,
+                        rating = card.rating,
                         onLongClick = { vm.optionsFor = card }
                     ) { nav.push(vm.open(card, pid)) }
                 }

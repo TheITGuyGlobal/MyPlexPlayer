@@ -14,7 +14,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.tv.material3.Text
 import com.biskyt.myplexplayer.AppContainer
-import com.biskyt.myplexplayer.AppText
 import com.biskyt.myplexplayer.R
 import com.biskyt.myplexplayer.appString
 import com.biskyt.myplexplayer.core.plex.PlexTrailer
@@ -224,9 +223,6 @@ fun crewOf(directors: List<CastMember>, writers: List<CastMember>): List<CastMem
 
 /** Two genres at most: "Drama, Mystery". */
 fun genresOf(genres: List<String>): String? = genres.take(2).takeIf { it.isNotEmpty() }?.joinToString(", ")
-
-/** "★ 8.1": only where the server names no source for it (otherwise its scores show, with their logos). */
-fun starRating(rating: Double?): String? = rating?.let { "★ %.1f".format(AppText.locale, it) }
 
 /** "1 h 52 min", when the length is known. */
 fun runtimeOf(seconds: Int?): String? = seconds?.takeIf { it > 0 }?.let(::formatRuntime)

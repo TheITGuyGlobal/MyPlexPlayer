@@ -93,6 +93,7 @@ import com.biskyt.myplexplayer.ui.common.formatDate
 import com.biskyt.myplexplayer.ui.common.formatDuration
 import com.biskyt.myplexplayer.ui.common.onOptionsKey
 import com.biskyt.myplexplayer.ui.common.onOptionsKeyAfter
+import com.biskyt.myplexplayer.ui.common.ratingText
 import com.biskyt.myplexplayer.ui.common.rememberFirstFocus
 import com.biskyt.myplexplayer.ui.common.rememberTrailerOpener
 import com.biskyt.myplexplayer.ui.common.restoreFocusIf
@@ -590,7 +591,7 @@ internal fun seriesFacts(show: SeriesEntity, d: SeriesDetails?, status: SeriesSt
         (current?.year ?: show.year ?: info?.year)?.toString(),
         count,
         genresOf(info?.genres.orEmpty()),
-        starRating(info?.rating)
+        ratingText(info?.rating)
     ).joinToString(" · ")
 }
 

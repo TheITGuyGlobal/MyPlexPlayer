@@ -594,11 +594,12 @@ internal fun gridQuery(type: String, playlistId: Long, view: VodView): SimpleSQL
     val args = mutableListOf<Any>()
     val sql = StringBuilder(
         if (movies) {
-            "SELECT m.streamId AS id, m.title, m.year, m.posterUrl AS imageUrl, NULL AS unwatched, m.durationSec, NULL AS episodes, " +
+            "SELECT m.streamId AS id, m.title, m.year, m.posterUrl AS imageUrl, NULL AS unwatched, m.rating, m.durationSec, " +
+                "NULL AS episodes, " +
                 "p.positionMs, p.durationMs AS playedOfMs FROM movie m LEFT JOIN watch_progress p ON p.playlistId = m.playlistId " +
                 "AND p.kind = '$VOD_MOVIE' AND p.itemId = m.streamId"
         } else {
-            "SELECT s.seriesId AS id, s.title, s.year, s.coverUrl AS imageUrl, s.unwatched, NULL AS durationSec, s.episodes, " +
+            "SELECT s.seriesId AS id, s.title, s.year, s.coverUrl AS imageUrl, s.unwatched, s.rating, NULL AS durationSec, s.episodes, " +
                 "NULL AS positionMs, NULL AS playedOfMs FROM series s"
         }
     )

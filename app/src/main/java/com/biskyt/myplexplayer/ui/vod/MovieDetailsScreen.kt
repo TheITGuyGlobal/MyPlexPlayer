@@ -58,6 +58,7 @@ import com.biskyt.myplexplayer.ui.common.Tab
 import com.biskyt.myplexplayer.ui.common.formatDate
 import com.biskyt.myplexplayer.ui.common.formatDuration
 import com.biskyt.myplexplayer.ui.common.onOptionsKey
+import com.biskyt.myplexplayer.ui.common.ratingText
 import com.biskyt.myplexplayer.ui.common.rememberFirstFocus
 import com.biskyt.myplexplayer.ui.common.rememberTrailerOpener
 import com.biskyt.myplexplayer.ui.common.timeLeft
@@ -350,7 +351,7 @@ internal fun filmFacts(movie: MovieEntity, d: VodDetails?): String = listOfNotNu
     d?.released?.let(::airDateOf)?.let(::formatDate) ?: (movie.year ?: d?.year)?.toString(),
     runtimeOf(d?.durationSec),
     genresOf(d?.genres.orEmpty()),
-    starRating(d?.rating)
+    ratingText(d?.rating)
 ).joinToString(" · ")
 
 /** This progress if some of the film was played: a film to resume. Else null. */
