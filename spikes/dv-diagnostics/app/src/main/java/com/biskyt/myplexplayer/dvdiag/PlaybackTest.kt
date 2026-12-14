@@ -122,7 +122,7 @@ class PlaybackTest(context: Context, url: String, startMs: Long, surface: Surfac
     fun release() = player.release()
 
     private companion object {
-        const val USER_AGENT = "MyPlexPlayer-DvDiagnostics/1 (+https://github.com/biskyt/MyPlexPlayer)"
+        const val USER_AGENT = "MyPlexPlayer-DvDiagnostics/1 (+https://github.com/TheITGuyGlobal/MyPlexPlayer)"
     }
 }
 

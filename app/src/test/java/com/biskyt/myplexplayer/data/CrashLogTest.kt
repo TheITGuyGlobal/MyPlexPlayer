@@ -25,7 +25,7 @@ class CrashLogTest {
         val report = "MyPlexPlayer 0.9.6 · Android 9 (API 28) · Acme Box\nThread: main\n\n" +
             "java.lang.IllegalStateException: boom\n" + "\tat com.example.Foo.bar(Foo.kt:1)\n".repeat(200)
         val url = CrashLog.issueUrl(report)
-        assertTrue(url.startsWith("https://github.com/biskyt/MyPlexPlayer/issues/new?title="))
+        assertTrue(url.startsWith("https://github.com/TheITGuyGlobal/MyPlexPlayer/issues/new?title="))
         val decoded = URLDecoder.decode(url, "UTF-8")
         assertTrue(decoded, "title=Crash: java.lang.IllegalStateException: boom" in decoded)
         assertTrue(url.length <= 1_800)

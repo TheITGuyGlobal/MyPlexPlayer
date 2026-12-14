@@ -3,8 +3,9 @@
 MyPlexPlayer is an Android TV client for the owner's own Plex Media Server that also runs on phones and tablets by
 touch. It's written in Kotlin with Compose for TV, Media3/ExoPlayer and Room.
 - Modules: `app` (Android) and `core` (pure Kotlin: source clients, parsers, key mapping).
-- The repo is `biskyt/MyPlexPlayer` on GitHub.
-- **It started as a copy of MyTVPlayer** (`biskyt/MyTVPlayer`, an IPTV player), imported with its history at
+- The repo is `TheITGuyGlobal/MyPlexPlayer` on GitHub. It moved from `biskyt/MyPlexPlayer` (2026-12-14). GitHub
+  redirects the old name, but not the old GitHub Pages address (`biskyt.github.io/MyPlexPlayer`), which now gives 404.
+- **It started as a copy of MyTVPlayer** (`TheITGuyGlobal/MyTVPlayer`, an IPTV player), imported with its history at
   `caad9d7` (1.2.1). The two apps are developed separately and are expected to drift apart. A fix worth having in
   both is ported by hand (`git cherry-pick` from a fetch of MyTVPlayer usually applies, since it follows the package
   rename); never merge MyTVPlayer's `main` wholesale. Ported so far: everything up to MyTVPlayer 1.2.4 (`a54a2ad`, in 0.3.0; 1.2.3 `884939f` in 0.2.1),
@@ -659,9 +660,9 @@ See also:
   workflow below. Build a debug APK only when the owner asks for one.
   - To give the owner a test APK (the owner, 2026-12-01), push the test code to the working branch and start the **Test
     build** workflow (`test-build.yml`, input `note`) on that branch: `gh api -X POST
-    repos/biskyt/MyPlexPlayer/actions/workflows/test-build.yml/dispatches -f ref=<branch> -f inputs[note]=<why>`. It
+    repos/TheITGuyGlobal/MyPlexPlayer/actions/workflows/test-build.yml/dispatches -f ref=<branch> -f inputs[note]=<why>`. It
     replaces the pre-release `test-build`, so the link the Fire TV's Downloader app takes stays the same:
-    `https://github.com/biskyt/MyPlexPlayer/releases/download/test-build/MyPlexPlayer-test.apk`. The workflow
+    `https://github.com/TheITGuyGlobal/MyPlexPlayer/releases/download/test-build/MyPlexPlayer-test.apk`. The workflow
     builds with `-PtestBuild=<version code>` (`app/build.gradle.kts`), so the APK installs next to the released app as
     "MyPlexPlayer test", and a newer one installs over an older one. Its backup file is the released app's own file. Test-only code never goes to `main`: restart the branch from `origin/main` afterwards.
 - **Steer clear of any reference to, or hint of, piracy.** This applies to code, docs, store text, changelog and commit messages.
@@ -742,7 +743,7 @@ See also:
    RELEASING.md › Google Play.
 
 ## Working from a Claude Code cloud session
-- **GitHub tools:** use owner `biskyt`, repo `MyPlexPlayer`.
+- **GitHub tools:** use owner `TheITGuyGlobal`, repo `MyPlexPlayer`.
 - **CI results:** for each PR, call `subscribe_pr_activity` (repo `MyPlexPlayer`) so its CI results wake the session.
   - Each run (CI, the emulators) reports on its own: check them all with `pull_request_read` (`get_check_runs`).
   - Keep one `send_later` check as a safety net (CI and the emulator runs take about 5 minutes). Use it alone for runs
@@ -947,7 +948,7 @@ See also:
   decoder also gets HDR10+ (found with `spikes/dv-diagnostics`, kept for other TVs). So a Dolby Vision decoder gets no
   HDR10+ while the screen shows Dolby Vision (`player/DolbyVisionCodec.kt`, with `core`'s `Hdr10PlusOff`): its SEI
   NALs are retyped in place to an unused type, not cut out. Other decoders, and other screens, keep HDR10+.
-- **User-Agent:** every stream and download sends `MyPlexPlayer/<version> (+https://github.com/biskyt/MyPlexPlayer)`.
+- **User-Agent:** every stream and download sends `MyPlexPlayer/<version> (+https://github.com/TheITGuyGlobal/MyPlexPlayer)`.
 
 ## The owner's setup
 - **Owner's devices:** they test on a TV running Android TV 10 and an Android phone. The phone needs the touch UI.
