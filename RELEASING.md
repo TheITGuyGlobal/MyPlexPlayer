@@ -18,14 +18,16 @@ Android only installs an update if it is signed with the same key as the install
      -keyalg RSA -keysize 4096 -validity 10000
    ```
    It asks for a password and your name. **Back up the `.jks` file and the password somewhere safe.** Without them you can never update the app again.
-2. **Add two repository secrets** under GitHub › Settings › Secrets and variables › Actions › New repository secret:
+2. **Add the key as two organisation secrets** under GitHub › TheITGuyGlobal › Settings › Secrets and variables ›
+   Actions › New organization secret. Give each one access to the repositories of the apps that use this key.
 
    | Secret | Value |
    |---|---|
-   | `MYPLEX_KEYSTORE_BASE64` | the output of `base64 -w0 myplexplayer-release.jks` (macOS: `base64 -i myplexplayer-release.jks`) |
-   | `MYPLEX_KEYSTORE_PASSWORD` | the password you chose |
+   | `RELEASE_KEYSTORE_2_BASE64` | the output of `base64 -w0 release.jks` (macOS: `base64 -i release.jks \| tr -d '\n'`) |
+   | `RELEASE_KEYSTORE_2_PASSWORD` | the keystore password |
 
-   Two more are optional, only if yours differ from the defaults: `MYPLEX_KEY_ALIAS` (default `myplexplayer`) and `MYPLEX_KEY_PASSWORD` (default: the keystore password, which is what `keytool` uses).
+   This key is shared: MyTVPlayer and MyTVLauncher use key 1, and MyPlexPlayer uses key 2. The release finds the key's alias by itself. The keystore must hold one key, and
+   the key's password must be the keystore password (which is what `keytool` makes).
 
 Until these secrets exist, releases still build, but they are signed with the public development key and marked as test pre-releases. (MyPlexPlayer's were added on 2026-10-25, from 0.3.0's release.)
 
@@ -55,7 +57,8 @@ be used here too: invite its email in MyPlexPlayer's Play Console (step 2) and u
 
 1. **Google Cloud** (free, no billing needed): at [console.cloud.google.com](https://console.cloud.google.com/), create a project, enable the **Google Play Android Developer API**, create a service account (no roles) and download a **JSON key** for it.
 2. **Play Console** › *Users and permissions* › *Invite new users*: the service account's email, with MyPlexPlayer under *App permissions* and **Release apps to testing tracks**.
-3. **GitHub** › *Settings* › *Secrets and variables* › *Actions*: a secret `PLAY_SERVICE_ACCOUNT_JSON` holding the whole JSON file.
+3. **GitHub** › TheITGuyGlobal › *Settings* › *Secrets and variables* › *Actions*: an organisation secret
+   `PLAY_SERVICE_ACCOUNT_JSON` holding the whole JSON file, which the apps share.
 
 Without the secret (or for a build signed with the development key) the upload is skipped; upload the `.aab` from the run's Artifacts by hand instead.
 
