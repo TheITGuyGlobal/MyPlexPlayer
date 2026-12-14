@@ -109,26 +109,49 @@ jobs:
           path: ~/.m2/repository/org/robolectric
           key: ${{ steps.robolectric.outputs.key }}
 
-      # The upload key lives in repository secrets. Without them the build falls back to the public development key,
-      # which is fine for testing but must not be used for a real release (anyone could sign an "update").
-      # Only MYPLEX_KEYSTORE_BASE64 and MYPLEX_KEYSTORE_PASSWORD are needed: the key password defaults to the keystore's
-      # (keytool uses one password for both) and the alias to "myplexplayer"; the other two secrets override them.
+      # The upload key is in the organisation's secrets: RELEASE_KEYSTORE_2_BASE64 and RELEASE_KEYSTORE_2_PASSWORD (a key
+      # that other apps share). Without them the build falls back to the public development key, which is fine for
+      # testing but must not be used for a real release (anyone could sign an "update"). The keystore must hold one
+      # key, and the key's password must be the keystore's (keytool uses one password for both).
       - name: Set up the signing key
         env:
-          KEYSTORE_BASE64: ${{ secrets.MYPLEX_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.MYPLEX_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.MYPLEX_KEY_ALIAS || 'myplexplayer' }}
-          KEY_PASSWORD: ${{ secrets.MYPLEX_KEY_PASSWORD || secrets.MYPLEX_KEYSTORE_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_2_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_2_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
+            # A secret pasted with a newline at its end: the newline is not part of the password. (Through GITHUB_ENV,
+            # Gradle never saw it, but keytool below would.)
+            KEYSTORE_PASSWORD=$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '\r')
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
             {
               echo "MYPLEX_KEYSTORE=$RUNNER_TEMP/release.keystore"
               echo "MYPLEX_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
-              echo "MYPLEX_KEY_ALIAS=$KEY_ALIAS"
-              echo "MYPLEX_KEY_PASSWORD=$KEY_PASSWORD"
+              echo "MYPLEX_KEY_PASSWORD=$KEYSTORE_PASSWORD"
             } >> "$GITHUB_ENV"
             echo "SIGNED_WITH=release" >> "$GITHUB_ENV"
+            # A clear message before the build, in place of Gradle's "Failed to read key ... null": the aliases in the
+            # keystore (names only, no passwords).
+            listing=$(keytool -list -keystore "$RUNNER_TEMP/release.keystore" -storepass "$KEYSTORE_PASSWORD" 2>&1 || true)
+            aliases=$(printf '%s\n' "$listing" | sed -n 's/^\([^,]*\), .*PrivateKeyEntry.*$/\1/p')
+            if [ -z "$aliases" ]; then
+              # keytool's own message (it never shows the password), and the file's size and first bytes' type.
+              printf '%s\n' "$listing" | grep -v '^Picked up' | head -5
+              echo "Keystore file: $(wc -c < "$RUNNER_TEMP/release.keystore") bytes, $(file -b "$RUNNER_TEMP/release.keystore")"
+              echo "::error::The keystore did not open with RELEASE_KEYSTORE_2_PASSWORD, or it holds no key."
+              exit 1
+            fi
+            # The keystore's only key is used.
+            if [ "$(printf '%s\n' "$aliases" | wc -l)" -ne 1 ]; then
+              echo "::error::RELEASE_KEYSTORE_2 holds more than one key: $(printf '%s ' $aliases)"
+              exit 1
+            fi
+            echo "MYPLEX_KEY_ALIAS=$aliases" >> "$GITHUB_ENV"
+            # Reading the private key needs the key's own password: a wrong one is Gradle's "null".
+            if ! keytool -certreq -alias "$aliases" -keystore "$RUNNER_TEMP/release.keystore" \
+              -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" > /dev/null 2>&1; then
+              echo "::error::The key did not open with RELEASE_KEYSTORE_2_PASSWORD."
+              exit 1
+            fi
           else
             echo "::warning::No signing secrets set: this release is signed with the public development key."
             echo "SIGNED_WITH=development" >> "$GITHUB_ENV"
