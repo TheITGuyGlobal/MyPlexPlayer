@@ -36,7 +36,7 @@ class CrashLog(dir: File, private val version: String) {
 
         /** Comfortably within what a QR code holds (about 2,300 bytes at the level QrCode uses). */
         private const val MAX_URL = 1_800
-        const val ISSUES = "https://github.com/biskyt/MyPlexPlayer/issues/new"
+        const val ISSUES = "https://github.com/TheITGuyGlobal/MyPlexPlayer/issues/new"
         private const val FENCE = "```"
 
         private val loginParams = Regex("""(?i)\b(username|password|user|pass|pwd|token|key|auth|mac)=[^&\s"']+""")

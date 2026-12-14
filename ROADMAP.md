@@ -1,6 +1,6 @@
 # MyPlexPlayer roadmap
 
-MyPlexPlayer is a Plex client built from [MyTVPlayer](https://github.com/biskyt/MyTVPlayer)'s code. The two apps are
+MyPlexPlayer is a Plex client built from [MyTVPlayer](https://github.com/TheITGuyGlobal/MyTVPlayer)'s code. The two apps are
 developed separately; fixes worth having in both are copied across by hand.
 
 ## 0.x: from MyTVPlayer to Plex

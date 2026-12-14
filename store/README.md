@@ -39,7 +39,7 @@ The app itself draws them (`app/src/test/.../ui/StoreAssetsTest.kt`), from a fak
 - The films and the series are the Blender Foundation's open movies, with their posters and stills, licensed CC BY.
   If a store asks, or the listing has room, credit them: "Movie and series art © Blender Foundation and the films'
   artists (Big Buck Bunny, Elephants Dream, Sintel, Tears of Steel, Cosmos Laundromat, Charge, Caminandes), CC BY
-  3.0/4.0, cropped. Credits: https://github.com/biskyt/MyPlexPlayer/blob/main/app/src/test/resources/demo-art/CREDITS.md".
+  3.0/4.0, cropped. Credits: https://github.com/TheITGuyGlobal/MyPlexPlayer/blob/main/app/src/test/resources/demo-art/CREDITS.md".
 
 To make them again after the app's look changes:
 
@@ -49,7 +49,7 @@ To make them again after the app's look changes:
 
 ## Privacy policy
 
-`docs/privacy.html`, published with GitHub Pages at **https://biskyt.github.io/MyPlexPlayer/privacy.html**.
+`docs/privacy.html`, published with GitHub Pages at **https://theitguyglobal.github.io/MyPlexPlayer/privacy.html**.
 
 ## Listing text
 
@@ -89,7 +89,7 @@ language, and in English (US) for Amazon.
 > need a tuner set up in Plex, and Plex Pass.
 >
 > MyPlexPlayer is an independent app, and it is not made or endorsed by Plex, Inc. It is open source (GPL-3.0):
-> https://github.com/biskyt/MyPlexPlayer
+> https://github.com/TheITGuyGlobal/MyPlexPlayer
 
 **Amazon product feature bullets** (if asked, up to 5):
 - Fast and lightweight
@@ -104,7 +104,7 @@ language, and in English (US) for Amazon.
 
 **Category:** Play: *Video Players & Editors*. Amazon: *Movies & TV*.
 
-**Contact email:** the developer account's email. **Website:** https://github.com/biskyt/MyPlexPlayer
+**Contact email:** the developer account's email. **Website:** https://github.com/TheITGuyGlobal/MyPlexPlayer
 
 ## Answers for the consoles
 

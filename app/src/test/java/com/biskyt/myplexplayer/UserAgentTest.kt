@@ -24,7 +24,7 @@ class UserAgentTest {
             http.newCall(Request.Builder().url(server.url("/a")).build()).execute().close()
             http.newCall(Request.Builder().url(server.url("/b")).header("User-Agent", "VLC/3.0").build()).execute().close()
             val ours = server.takeRequest().getHeader("User-Agent")!!
-            assertTrue(ours, ours.startsWith("MyPlexPlayer/") && "github.com/biskyt/MyPlexPlayer" in ours)
+            assertTrue(ours, ours.startsWith("MyPlexPlayer/") && "github.com/TheITGuyGlobal/MyPlexPlayer" in ours)
             assertEquals("VLC/3.0", server.takeRequest().getHeader("User-Agent"))
         }
     }

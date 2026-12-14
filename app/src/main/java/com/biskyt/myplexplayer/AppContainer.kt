@@ -76,7 +76,7 @@ import okhttp3.OkHttpClient
  * How the app names itself to servers. Some hosts (Wikimedia, archive.org) refuse or throttle clients that don't say
  * who they are and how to reach their maker. Sent with downloads, pictures and streams.
  */
-val USER_AGENT = "MyPlexPlayer/${BuildConfig.VERSION_NAME} (+https://github.com/biskyt/MyPlexPlayer)"
+val USER_AGENT = "MyPlexPlayer/${BuildConfig.VERSION_NAME} (+https://github.com/TheITGuyGlobal/MyPlexPlayer)"
 
 /** How long a request to a server may wait for its answer: a Plex tune waits this long too (see PlayerViewModel). */
 const val HTTP_READ_TIMEOUT_MS = 60_000L

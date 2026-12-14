@@ -1,8 +1,8 @@
-<a href="https://github.com/biskyt/MyPlexPlayer/releases">
+<a href="https://github.com/TheITGuyGlobal/MyPlexPlayer/releases">
   <img width="200" alt="get it on github" src="https://github.com/user-attachments/assets/53812976-a0f8-4e6d-bd46-3bc47a19ebdb" />
 </a>
 
-Download the APK from [Releases](https://github.com/biskyt/MyPlexPlayer/releases) and sideload it.
+Download the APK from [Releases](https://github.com/TheITGuyGlobal/MyPlexPlayer/releases) and sideload it.
 
 <a href="https://play.google.com/store/apps/details?id=com.biskyt.myplexplayer" />
   <img width="200" alt="get it on google play" src="https://github.com/user-attachments/assets/5b4c45ca-ab6d-4a9b-8f7e-cee1de27d438" />
