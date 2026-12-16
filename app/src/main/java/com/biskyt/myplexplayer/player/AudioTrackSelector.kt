@@ -2,9 +2,11 @@ package com.biskyt.myplexplayer.player
 
 import android.content.Context
 import android.util.Pair
+import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.RendererCapabilities
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
@@ -20,6 +22,7 @@ import com.biskyt.myplexplayer.core.player.AudioTrack
  * before both. It stays when no playable track is in a device language. A track that the viewer chooses still wins:
  * Media3 applies the overrides after this choice.
  */
+@OptIn(UnstableApi::class)
 class AudioTrackSelector(context: Context) : DefaultTrackSelector(context) {
     override fun selectAudioTrack(
         mappedTrackInfo: MappedTrackInfo,
