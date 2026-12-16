@@ -619,6 +619,9 @@ touch. It's written in Kotlin with Compose for TV, Media3/ExoPlayer and Room.
       film's progress in place of its rating.
     - Left out: its `validRating` (the details pages here show the details' rating only when the server lists no
       scores) and its IPTV category parts.
+  - In 1.30.2: 1.62.3 (`518e8cd`), the audio track chosen by the device's language, then the best quality that the
+    device can play (the owner, 2026-12-16). `AudioTrackSelector`, core's `AudioPolicy` and their tests are as
+    MyTVPlayer has them.
   - 1.57.0 (short channel names, `ShortChannelNames`) does not apply. Each server has one Live TV category, and Plex
     names the channels, so no category name starts a channel's name.
   - 1.54.0 (merge `adc7ac3`, skip forward in paused live TV) does not apply. Plex Live TV is HLS here, and the play
