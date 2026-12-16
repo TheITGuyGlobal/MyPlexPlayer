@@ -2,6 +2,9 @@
 
 Each version's section becomes its GitHub release notes, so it is written for the people using the app.
 
+## 1.30.2
+- Audio in the device's language plays first, in the best quality the device can play.
+
 ## 1.30.1
 - The crash report link and the app's web address use the app's new home on GitHub.
 
