@@ -84,13 +84,14 @@ class PhoneDetailFrameUiTest {
         // reads are done.
         show(Screen.MovieDetails(source, BoardTitles.FILM.toLong()))
         compose.waitForText(TITLE, stepMs = 50)
-        compose.waitAdvancingClock(stepMs = 50) { titleBottom() < px(240) }
+        // With the backdrop's space, the title ends at about 155; under the back button, at about 105. 130 is between them.
+        compose.waitAdvancingClock(stepMs = 50) { titleBottom() < px(130) }
         assertTrue(compose.onAllNodes(hasTestTag("backdrop")).fetchSemanticsNodes().isEmpty())
     }
 
     private fun px(dp: Int) = with(compose.density) { dp.dp.toPx() }
 
-    /** Where the title ends, down the page: under the back button (72 high), or under a 230 high backdrop. */
+    /** Where the title ends, down the page: under the back button (72 high), or at the foot of a 230 high backdrop. */
     private fun titleBottom() = compose.onAllNodes(hasText(TITLE))[0].fetchSemanticsNode().boundsInRoot.bottom
 
     private companion object {

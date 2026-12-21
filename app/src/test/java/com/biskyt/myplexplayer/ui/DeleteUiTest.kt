@@ -4,7 +4,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isNotEnabled
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
@@ -17,6 +16,7 @@ import com.biskyt.myplexplayer.testutil.createUiComposeRule
 import com.biskyt.myplexplayer.testutil.focusedText
 import com.biskyt.myplexplayer.testutil.idleFrames
 import com.biskyt.myplexplayer.testutil.waitAdvancingClock
+import com.biskyt.myplexplayer.testutil.waitForEnabled
 import com.biskyt.myplexplayer.testutil.waitForFocus
 import com.biskyt.myplexplayer.testutil.waitForText
 import com.biskyt.myplexplayer.ui.theme.MyPlexTheme
@@ -65,7 +65,7 @@ class DeleteUiTest {
         compose.onAllNodes(hasText(title) and hasClickAction())[0].performSemanticsAction(SemanticsActions.OnLongClick)
         compose.waitForText(shown, stepMs = 50)
         // Greyed out in its place until the server answers (Delete, until it says it allows it): wait until it is not.
-        compose.waitAdvancingClock(stepMs = 50) { compose.onAllNodes(hasText(shown) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitForEnabled(shown)
     }
 
     private fun click(text: String) = compose.onNode(hasText(text) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
@@ -188,8 +188,7 @@ class DeleteUiTest {
         compose.waitForText("Big Buck Bunny", stepMs = 50)
         click("Big Buck Bunny")
         compose.waitForText("More…", stepMs = 50)
-        compose.onAllNodes(hasText("Play") and hasClickAction())[0].performSemanticsAction(SemanticsActions.OnLongClick)
-        compose.waitForText("Delete…", stepMs = 50)
+        options("Play", "Delete…")
         click("Delete…")
         compose.waitForText("Keep it", stepMs = 50)
         click("Delete")
