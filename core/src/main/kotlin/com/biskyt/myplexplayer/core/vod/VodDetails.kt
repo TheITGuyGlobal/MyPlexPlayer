@@ -52,8 +52,11 @@ data class VodDetails(
  */
 data class CastMember(val name: String, val role: String?, val photoUrl: String?, val id: Long? = null, val tagKey: String? = null)
 
-/** A season; [name] is the server's, null when it gives none (the app then names it by [number]). */
-data class SeasonInfo(val number: Int, val name: String?, val year: Int? = null, val posterUrl: String? = null)
+/**
+ * A season; [name] is the server's, null when it gives none (the app then names it by [number]). [key] is its
+ * ratingKey on the server (marking it watched marks all its episodes), null when the server gave none.
+ */
+data class SeasonInfo(val number: Int, val name: String?, val year: Int? = null, val posterUrl: String? = null, val key: Long? = null)
 
 data class EpisodeInfo(
     val id: Long,

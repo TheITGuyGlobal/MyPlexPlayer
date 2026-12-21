@@ -27,7 +27,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** A poster's options (or an episode's) mark a film (or an episode) watched, then unwatched, on the server. */
+/**
+ * A poster's options (or an episode's, or a season's) mark a film (or an episode, or a season's episodes) watched, then
+ * unwatched, on the server.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = TestApp::class, qualifiers = "+w960dp-h540dp-tvdpi")
 class PlexWatchedUiTest {
@@ -117,5 +120,31 @@ class PlexWatchedUiTest {
         choose("Mark as unwatched", title = "Pilot", alsoShown = "Mark as watched")
         // Unwatched on the server forgets the resume point too.
         compose.waitAdvancingClock(stepMs = 50) { "211" !in plex.viewOffset }
+    }
+
+    @Test
+    fun `a whole season is marked watched, then unwatched, from its button's options`() {
+        // A second season, untouched by the marks; series 1's first episode part-watched.
+        plex.episodes = plex.episodes + FakePlex.episode("21", "Test Show", "221", 2, 1, "Return")
+        plex.viewOffset["211"] = 120_000
+        runBlocking { app.container.vod.sync(app.container.db.playlists().get(source)!!) }
+        val navigator = navigators.new(Screen.SeriesDetails(source, 21, season = 1))
+        compose.setContent { MyPlexTheme { NavHost(navigator) { ScreenContent(it) } } }
+
+        // One started and none finished: both options.
+        choose("Mark season as watched", title = "Series 1", alsoShown = "Mark season as unwatched")
+        compose.waitAdvancingClock(stepMs = 50) {
+            plex.watched.containsAll(listOf("211", "212")) && finished(VOD_EPISODE, 211) && finished(VOD_EPISODE, 212)
+        }
+        assertTrue("221" !in plex.watched)
+
+        // Every episode watched: only the option to mark them unwatched.
+        compose.onAllNodes(hasText("Series 1") and hasClickAction())[0].performSemanticsAction(SemanticsActions.OnLongClick)
+        compose.waitForText("Mark season as unwatched", stepMs = 50)
+        assertTrue(compose.onAllNodes(hasText("Mark season as watched")).fetchSemanticsNodes().isEmpty())
+        compose.onNode(hasText("Mark season as unwatched") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitAdvancingClock(stepMs = 50) {
+            plex.watched.none { it.startsWith("21") } && !finished(VOD_EPISODE, 211) && !finished(VOD_EPISODE, 212)
+        }
     }
 }

@@ -250,12 +250,12 @@ class VodRepository(
     }
 
     /**
-     * Marks a film, episode or whole series ([id]; [series]: the series it is or is in, null for a film) watched or
-     * unwatched on its Plex server; false, with a notice, if it couldn't be told.
+     * Marks a film, episode, season or whole series ([id]; [series]: the series it is or is in, null for a film; a
+     * season's [episodes]) watched or unwatched on its Plex server; false, with a notice, if it couldn't be told.
      */
-    suspend fun setWatched(playlistId: Long, id: Long, series: Long?, watched: Boolean): Boolean {
+    suspend fun setWatched(playlistId: Long, id: Long, series: Long?, watched: Boolean, episodes: Collection<Long> = emptyList()): Boolean {
         val source = playlists.get(playlistId)
-        val sent = source != null && send { plex.setWatched(source, id, series, watched) } == Sent.SENT
+        val sent = source != null && send { plex.setWatched(source, id, series, watched, episodes) } == Sent.SENT
         if (sent) onStopped() else notices.post(Notice(appString(R.string.vod_watched_not_saved), null))
         return sent
     }

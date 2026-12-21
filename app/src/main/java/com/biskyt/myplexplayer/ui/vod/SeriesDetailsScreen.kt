@@ -264,6 +264,20 @@ class SeriesDetailsViewModel(
         viewModelScope.launch { c.vod.setWatched(playlistId, e.id, seriesId, watched) }
     }
 
+    /** Opens the options of [season] (holding OK or Menu on its button, or a long press on its chip). */
+    fun openSeasonOptions(season: Int) {
+        optionsUsed.value = null
+        open = SeriesPanel.SeasonOptions(season)
+    }
+
+    /** Marks [season] (its [key] on the server) watched or unwatched there: all its episodes. The list then shows it. */
+    fun setSeasonWatched(season: Int, key: Long, watched: Boolean) {
+        this.season = season
+        val episodes = details?.episodes.orEmpty().filter { it.season == season }.map { it.id }
+        // In the app's scope: Back straight after the choice must not stop it part of the way through.
+        c.appScope.launch { c.vod.setWatched(playlistId, key, seriesId, watched, episodes) }
+    }
+
     /** Whether the remote is in the episode list: changes made there (marking one watched) leave it there. */
     var listFocused by mutableStateOf(false)
 
@@ -352,6 +366,9 @@ class SeriesDetailsViewModel(
 sealed interface SeriesPanel {
     /** An episode's options: this episode's, then the show's. */
     data class Options(val e: EpisodeInfo) : SeriesPanel
+
+    /** A season's options: mark all its episodes watched or unwatched. */
+    data class SeasonOptions(val season: Int) : SeriesPanel
     data object Cast : SeriesPanel
     data object About : SeriesPanel
     data object Trailers : SeriesPanel
@@ -497,6 +514,7 @@ private fun SeriesPanels(
             val trailer = trailerAction(d?.info?.trailer, vm::trailer, vm.trailers.tmdbTrailer, playTrailer, film = false)
             EpisodeOptions(vm, title, d, p.e, progress[p.e.id], play, trailer)
         }
+        is SeriesPanel.SeasonOptions -> SeasonOptions(vm, title, d, p.season, progress)
         SeriesPanel.Cast -> {
             val crew = remember(d) { castAndCrew(d?.info) }
             val acting = d?.info?.cast.orEmpty().size
@@ -650,7 +668,11 @@ private fun Episodes(
         // In by the glow's room, as the episode list is, so the numbers line up with the pills' text.
         LazyRow(Modifier.padding(start = GLOW_EDGE), horizontalArrangement = Arrangement.spacedBy(8.bd)) {
             items(d.seasons, key = { it.number }) { s ->
-                SeasonPill(seasonName(s.number, s.name), s.number == season) { vm.season = s.number }
+                SeasonPill(
+                    seasonName(s.number, s.name),
+                    s.number == season,
+                    onLongClick = s.key?.let { { vm.openSeasonOptions(s.number) } }
+                ) { vm.season = s.number }
             }
         }
     }
@@ -699,6 +721,34 @@ private fun Episodes(
             }
         }
     }
+}
+
+/**
+ * A season's options (holding OK or Menu on its button): Mark season as watched, unless every episode is watched,
+ * and Mark season as unwatched, if one has started.
+ */
+@Composable
+private fun SeasonOptions(
+    vm: SeriesDetailsViewModel,
+    title: String,
+    d: SeriesDetails?,
+    season: Int,
+    progress: Map<Long, WatchProgressEntity>
+) {
+    val close = { vm.open = null }
+    val info = d?.seasons?.firstOrNull { it.number == season }
+    val key = info?.key ?: return
+    val saved = d?.episodes.orEmpty().filter { it.season == season }.map { progress[it.id] }
+    val set = { watched: Boolean ->
+        close()
+        vm.setSeasonWatched(season, key, watched)
+    }
+    val actions = buildList {
+        if (saved.any { it?.finished != true }) add(ItemAction.Run(appString(R.string.vod_season_mark_watched)) { set(true) })
+        if (saved.any { it?.started == true }) add(ItemAction.Run(appString(R.string.vod_season_mark_unwatched)) { set(false) })
+    }
+    val name = seasonName(season, info.name)
+    BoardActionsPanel(name, title, actions, close, used = vm.optionsUsed)
 }
 
 /** An episode's options (board "PlexSeriesMore"): this episode's, then the show's (shared with the film page's More…). */

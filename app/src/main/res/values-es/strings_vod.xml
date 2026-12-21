@@ -15,6 +15,8 @@
     <string name="vod_no_episodes">No hay episodios disponibles para esta serie.</string>
     <string name="vod_watched">Visto</string>
     <string name="vod_season">Temporada %1$d</string>
+    <string name="vod_season_mark_watched">Marcar temporada como vista</string>
+    <string name="vod_season_mark_unwatched">Marcar temporada como no vista</string>
     <string name="vod_episode">Episodio %1$d</string>
     <!-- Read out for the number on a series' poster: its episodes not yet watched. -->
     <plurals name="vod_unwatched_episodes">
