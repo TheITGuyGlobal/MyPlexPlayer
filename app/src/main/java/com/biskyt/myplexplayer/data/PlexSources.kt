@@ -402,7 +402,13 @@ class PlexSources(
         }
         // Each season's year and poster come with its episodes: no call of its own.
         val seasons = leaves.groupBy { it.parentIndex ?: 0 }.map { (number, its) ->
-            SeasonInfo(number, null, its.mapNotNull { it.year }.minOrNull(), image(client, its.firstNotNullOfOrNull { it.parentThumb }))
+            SeasonInfo(
+                number,
+                null,
+                its.mapNotNull { it.year }.minOrNull(),
+                image(client, its.firstNotNullOfOrNull { it.parentThumb }),
+                its.firstNotNullOfOrNull { it.parentRatingKey?.toLongOrNull() }
+            )
         }
         return SeriesDetails(details(client, show), seasons, episodes)
     }
@@ -734,16 +740,18 @@ class PlexSources(
     }
 
     /**
-     * Marks a film, an episode or a whole series ([ratingKey]; [series]: the series it is or is in, null for a film)
-     * watched or unwatched on the server (unwatched also drops its resume point), then brings its play state back,
-     * and Continue watching, which changes with it. Its progress not yet reported (a series': all its episodes') is
-     * dropped: the choice made now wins. Out of reach after the mark, the state follows at the next sync.
+     * Marks a film, an episode, a season or a whole series ([ratingKey]; [series]: the series it is or is in, null for
+     * a film) watched or unwatched on the server (unwatched also drops its resume point), then brings its play state
+     * back, and Continue watching, which changes with it. Its progress not yet reported (a season's: its [episodes],
+     * a series': all its episodes') is dropped: the choice made now wins. Out of reach after the mark, the state follows
+     * at the next sync.
      */
-    suspend fun setWatched(p: PlaylistEntity, ratingKey: Long, series: Long?, watched: Boolean) {
+    suspend fun setWatched(p: PlaylistEntity, ratingKey: Long, series: Long?, watched: Boolean, episodes: Collection<Long> = emptyList()) {
         val client = client(p)
         client.setWatched(ratingKey.toString(), watched)
         val vod = db.vod()
-        vod.pendingProgress(p.id).filter { it.itemId == ratingKey || ratingKey == series && it.seriesId == series }
+        vod.pendingProgress(p.id)
+            .filter { it.itemId == ratingKey || it.itemId in episodes || ratingKey == series && it.seriesId == series }
             .forEach { vod.reported(it.playlistId, it.kind, it.itemId, it.updatedAt) }
         offlineOk {
             if (series == null) movieState(p, ratingKey) else seriesState(p, series)

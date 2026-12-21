@@ -708,7 +708,7 @@ class FakePlex : AutoCloseable {
     }
 
     /**
-     * Marks [key] (a film, an episode, or a show: its episodes) [watched] or not, as the server does: either way its
+     * Marks [key] (a film, an episode, or a show or a season: its episodes) [watched] or not, as the server does: either way its
      * resume point goes, and a watched one leaves Continue Watching.
      */
     fun mark(key: String, watched: Boolean): MockResponse {
@@ -795,7 +795,7 @@ class FakePlex : AutoCloseable {
 
     /** What [key] stands for when played or marked: a show's episodes, or the title itself. */
     private fun leaves(key: String) =
-        if (byKey(key)?.string("type") == "show") episodesOf(key).map { it.string("ratingKey")!! } else listOf(key)
+        if (byKey(key)?.string("type") == "show") keysOf(episodesOf(key)) else keysOf(episodes.inSeason(key)).ifEmpty { listOf(key) }
 
     /** The library a /library/sections/<key>/... path is in. */
     private fun library(path: String) = libraries.firstOrNull { it.key == path.split('/')[3] }
@@ -1057,6 +1057,7 @@ class FakePlex : AutoCloseable {
             aired?.let { put("originallyAvailableAt", it) }
             put("title", title)
             put("parentIndex", season)
+            put("parentRatingKey", "${show}0$season") // series 1 of show 21: 2101
             put("index", index)
             put("grandparentRatingKey", show)
             put("grandparentTitle", showTitle)
@@ -1191,3 +1192,9 @@ var FakePlex.metadataHeld: CountDownLatch?
     set(value) {
         if (value == null) metadataHolds.remove(this) else metadataHolds[this] = value
     }
+
+/** The ratingKeys of [items]. */
+private fun keysOf(items: List<JsonObject>) = items.map { (it["ratingKey"] as JsonPrimitive).content }
+
+/** Those of these episodes in the season whose ratingKey is [key]. */
+private fun List<JsonObject>.inSeason(key: String) = filter { (it["parentRatingKey"] as? JsonPrimitive)?.content == key }

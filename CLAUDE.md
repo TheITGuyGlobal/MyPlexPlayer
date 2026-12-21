@@ -622,6 +622,11 @@ touch. It's written in Kotlin with Compose for TV, Media3/ExoPlayer and Room.
   - In 1.30.2: 1.62.3 (`518e8cd`), the audio track chosen by the device's language, then the best quality that the
     device can play (the owner, 2026-12-16). `AudioTrackSelector`, core's `AudioPolicy` and their tests are as
     MyTVPlayer has them.
+  - In 1.31.0: from 1.63.0 (`cfa8563`; merge `807d5f1`), the season's options: holding OK or Menu on a season's
+    button (`SeasonPill(onLongClick)`), or a long press on its chip on a phone, offers "Mark season as watched" and
+    "Mark season as unwatched" (`SeriesPanel.SeasonOptions`). Here the mark is Plex's: one `/:/scrobble` or `/:/unscrobble` of
+    the season's own key (`SeasonInfo.key`, from each episode's `parentRatingKey`), then the series' state comes back.
+    A season with no key has no options. Left out: its `markEpisodesWatched` and `forgetEpisodes` (local rows only), and its Xtream category parts.
   - 1.57.0 (short channel names, `ShortChannelNames`) does not apply. Each server has one Live TV category, and Plex
     names the channels, so no category name starts a channel's name.
   - 1.54.0 (merge `adc7ac3`, skip forward in paused live TV) does not apply. Plex Live TV is HLS here, and the play
