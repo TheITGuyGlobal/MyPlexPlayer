@@ -627,6 +627,10 @@ touch. It's written in Kotlin with Compose for TV, Media3/ExoPlayer and Room.
     "Mark season as unwatched" (`SeriesPanel.SeasonOptions`). Here the mark is Plex's: one `/:/scrobble` or `/:/unscrobble` of
     the season's own key (`SeasonInfo.key`, from each episode's `parentRatingKey`), then the series' state comes back.
     A season with no key has no options. Left out: its `markEpisodesWatched` and `forgetEpisodes` (local rows only), and its Xtream category parts.
+  - 1.64.0 to 1.64.3 (the playlist's phone page) do not apply. Their changes to the shared core `net/PhoneForm.kt`
+    (`PhoneField`, `PhoneInput`, `PhoneChoice`), `ui/common/PhoneEntry.kt` and the renamed `settings_phone_*` strings
+    are not taken (the owner, 2026-12-22: "leave PhoneForm as it is"). So `PhoneForm.kt` here is MyTVPlayer's from
+    before 1.64.0, with its one-value form for the TMDB key page. 1.64.1's `PhoneDetailFrameUiTest` fix is here.
   - 1.57.0 (short channel names, `ShortChannelNames`) does not apply. Each server has one Live TV category, and Plex
     names the channels, so no category name starts a channel's name.
   - 1.54.0 (merge `adc7ac3`, skip forward in paused live TV) does not apply. Plex Live TV is HLS here, and the play
