@@ -634,8 +634,9 @@ internal fun gridQuery(type: String, playlistId: Long, view: VodView): SimpleSQL
             view.show == VodShow.FAVOURITES -> " ORDER BY f.position, f.addedAt DESC"
             view.sort == VodSort.TITLE -> " ORDER BY ${sortTitle("$t.title")}, $t.position"
             view.sort == VodSort.YEAR -> " ORDER BY $t.year IS NULL, $t.year DESC, $t.position"
-            view.sort == VodSort.RATING_HIGH -> " ORDER BY $t.rating IS NULL, $t.rating DESC, ${sortTitle("$t.title")}"
-            view.sort == VodSort.RATING_LOW -> " ORDER BY $t.rating, ${sortTitle("$t.title")}"
+            // The place last, as in the orders above: a page edge between equal titles then splits them the same way each time.
+            view.sort == VodSort.RATING_HIGH -> " ORDER BY $t.rating IS NULL, $t.rating DESC, ${sortTitle("$t.title")}, $t.position"
+            view.sort == VodSort.RATING_LOW -> " ORDER BY $t.rating, ${sortTitle("$t.title")}, $t.position"
             movies -> " ORDER BY m.added DESC"
             else -> " ORDER BY s.lastModified DESC"
         }

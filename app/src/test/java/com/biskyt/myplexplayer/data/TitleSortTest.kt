@@ -54,11 +54,27 @@ class TitleSortTest {
 
     @Test
     fun `the rating orders put the highest first, or the lowest first without the titles that have none`() = runBlocking {
-        val rated = listOf("Fine" to 6.5, "Unrated" to null, "The Best" to 9.1, "Also Fine" to 6.5, "Weak" to 3.0)
+        // Two films called "Dune" with one rating: they keep the server's order (its place), page after page.
+        val rated = listOf(
+            "Dune" to 6.5,
+            "Fine" to 6.5,
+            "Unrated" to null,
+            "The Best" to 9.1,
+            "Also Fine" to 6.5,
+            "Weak" to 3.0,
+            "Dune" to 6.5
+        )
         db.vod().insertMovies(
             rated.mapIndexed { i, (t, r) -> MovieEntity(1, i + 1L, t, null, "1", null, r, 0, "mkv", position = i, syncStamp = 0) }
         )
-        assertEquals(listOf("The Best", "Also Fine", "Fine", "Weak", "Unrated"), titles(VodSort.RATING_HIGH))
-        assertEquals(listOf("Weak", "Also Fine", "Fine", "The Best"), titles(VodSort.RATING_LOW))
+        assertEquals(listOf("The Best", "Also Fine", "Dune", "Dune", "Fine", "Weak", "Unrated"), titles(VodSort.RATING_HIGH))
+        assertEquals(listOf("Weak", "Also Fine", "Dune", "Dune", "Fine", "The Best"), titles(VodSort.RATING_LOW))
+        val dunes = db.query(gridQuery(CAT_MOVIE, 1, VodView(sort = VodSort.RATING_HIGH))).use { c ->
+            generateSequence {
+                if (c.moveToNext()) c.getLong(c.getColumnIndexOrThrow("id")) to c.getString(c.getColumnIndexOrThrow("title")) else null
+            }
+                .filter { it.second == "Dune" }.map { it.first }.toList()
+        }
+        assertEquals(listOf(1L, 7L), dunes)
     }
 }
