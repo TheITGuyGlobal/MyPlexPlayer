@@ -48,7 +48,11 @@ const val CARRY_ON_LIMIT = 20
 const val CHANNEL_ROW_LIMIT = 12
 
 /** [NEWEST]: films by date added, series by their newest episode. Favourites keep the user's own order. */
-enum class VodSort { NEWEST, TITLE, YEAR }
+/**
+ * The grids' orders. By rating (MyTVPlayer 1.65.0, the owner, 2026-12-23): the server's default rating, the highest
+ * first, or the lowest first with the titles that have none left out.
+ */
+enum class VodSort { NEWEST, TITLE, YEAR, RATING_HIGH, RATING_LOW }
 
 /**
  * Movies and series, from a Plex server. The light lists are stored for fast paging and
@@ -624,11 +628,14 @@ internal fun gridQuery(type: String, playlistId: Long, view: VodView): SimpleSQL
             }
         )
     }
+    if (view.show != VodShow.FAVOURITES && view.sort == VodSort.RATING_LOW) sql.append(" AND $t.rating > 0")
     sql.append(
         when {
             view.show == VodShow.FAVOURITES -> " ORDER BY f.position, f.addedAt DESC"
             view.sort == VodSort.TITLE -> " ORDER BY ${sortTitle("$t.title")}, $t.position"
             view.sort == VodSort.YEAR -> " ORDER BY $t.year IS NULL, $t.year DESC, $t.position"
+            view.sort == VodSort.RATING_HIGH -> " ORDER BY $t.rating IS NULL, $t.rating DESC, ${sortTitle("$t.title")}"
+            view.sort == VodSort.RATING_LOW -> " ORDER BY $t.rating, ${sortTitle("$t.title")}"
             movies -> " ORDER BY m.added DESC"
             else -> " ORDER BY s.lastModified DESC"
         }

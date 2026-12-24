@@ -80,6 +80,8 @@
     <string name="vod_newest_episode">Episodio más reciente</string>
     <string name="vod_sort_title">Título</string>
     <string name="vod_sort_year">Año</string>
+    <string name="vod_sort_rating_high">Mejor valoradas</string>
+    <string name="vod_sort_rating_low">Peor valoradas</string>
     <string name="vod_pick_category">Categoría</string>
     <string name="vod_pick_filter">Filtro</string>
     <string name="vod_pick_sort">Orden</string>

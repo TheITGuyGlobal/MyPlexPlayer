@@ -15,7 +15,10 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The grids' Title order: a leading "The", "A" or "An" is passed over, as Plex sorts. */
+/**
+ * The grids' Title order: a leading "The", "A" or "An" is passed over, as Plex sorts. The rating orders (MyTVPlayer
+ * 1.65.0) rank by the server's default rating, with equal ratings in that Title order.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = PlainApp::class)
 class TitleSortTest {
@@ -43,5 +46,19 @@ class TitleSortTest {
             listOf("Anatomy", "A Bug's Life", "the goldbergs", "The Mentalist", "An Officer", "Theatre", "Thing", "The  Thing", "Zoo"),
             sorted
         )
+    }
+
+    private fun titles(sort: VodSort) = db.query(gridQuery(CAT_MOVIE, 1, VodView(sort = sort))).use { c ->
+        generateSequence { if (c.moveToNext()) c.getString(c.getColumnIndexOrThrow("title")) else null }.toList()
+    }
+
+    @Test
+    fun `the rating orders put the highest first, or the lowest first without the titles that have none`() = runBlocking {
+        val rated = listOf("Fine" to 6.5, "Unrated" to null, "The Best" to 9.1, "Also Fine" to 6.5, "Weak" to 3.0)
+        db.vod().insertMovies(
+            rated.mapIndexed { i, (t, r) -> MovieEntity(1, i + 1L, t, null, "1", null, r, 0, "mkv", position = i, syncStamp = 0) }
+        )
+        assertEquals(listOf("The Best", "Also Fine", "Fine", "Weak", "Unrated"), titles(VodSort.RATING_HIGH))
+        assertEquals(listOf("Weak", "Also Fine", "Fine", "The Best"), titles(VodSort.RATING_LOW))
     }
 }

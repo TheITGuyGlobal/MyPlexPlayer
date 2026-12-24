@@ -6,6 +6,8 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
+import com.biskyt.myplexplayer.data.VodSort
+import com.biskyt.myplexplayer.data.VodView
 import com.biskyt.myplexplayer.data.db.CAT_MOVIE
 import com.biskyt.myplexplayer.testutil.FakePlex
 import com.biskyt.myplexplayer.testutil.Navigators
@@ -114,5 +116,13 @@ class BrowseUiTest {
         waitFor("Paddington Bear Live") // a programme
         fun top(text: String) = compose.onNode(hasText(text)).fetchSemanticsNode().boundsInRoot.top
         assertTrue(top("Paddington 2") < top("Paddington Bear Live"))
+    }
+
+    @Test
+    fun `lowest rated with no rated films says that nothing matches, and offers no load`() {
+        // The films here have no rating: the order leaves them out, though they are loaded.
+        show(Screen.Movies(VodView(sort = VodSort.RATING_LOW)))
+        waitFor("Nothing here with these choices.")
+        assertTrue(!shown("Load now"))
     }
 }

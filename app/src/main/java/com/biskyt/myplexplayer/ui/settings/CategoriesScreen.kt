@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -53,6 +54,7 @@ import com.biskyt.myplexplayer.ui.appViewModel
 import com.biskyt.myplexplayer.ui.common.FilterField
 import com.biskyt.myplexplayer.ui.common.Muted
 import com.biskyt.myplexplayer.ui.common.PillButton
+import com.biskyt.myplexplayer.ui.common.SCROLL_BAR_ROOM
 import com.biskyt.myplexplayer.ui.common.Tab
 import com.biskyt.myplexplayer.ui.common.Toggle
 import com.biskyt.myplexplayer.ui.common.TvCard
@@ -60,6 +62,7 @@ import com.biskyt.myplexplayer.ui.common.cardColor
 import com.biskyt.myplexplayer.ui.common.formatCount
 import com.biskyt.myplexplayer.ui.common.matchesFilter
 import com.biskyt.myplexplayer.ui.common.restoreFocusIf
+import com.biskyt.myplexplayer.ui.common.scrollBar
 import com.biskyt.myplexplayer.ui.theme.LocalAccent
 import com.biskyt.myplexplayer.ui.theme.LocalFormFactor
 import com.biskyt.myplexplayer.ui.theme.Palette
@@ -256,10 +259,12 @@ private class CategoryLists(
 private fun TvCategoryLists(lists: CategoryLists) {
     val vm = lists.vm
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        val groups = rememberLazyListState()
         LazyColumn(
-            Modifier.width(380.dp),
+            Modifier.width(380.dp + SCROLL_BAR_ROOM).scrollBar(groups),
+            state = groups,
             verticalArrangement = Arrangement.spacedBy(6.dp),
-            contentPadding = PaddingValues(bottom = 24.dp)
+            contentPadding = PaddingValues(end = SCROLL_BAR_ROOM, bottom = 24.dp)
         ) {
             groupList(lists) {
                 items(lists.groups, key = { it.code ?: "" }) { g ->
@@ -301,7 +306,13 @@ private fun TouchCategoryList(lists: CategoryLists, type: String) {
     val shown = remember(lists.categories, open, lists.query, closed) {
         if (closed) emptyList() else vm.shown(lists.categories, open, lists.query)
     }
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+    val list = rememberLazyListState()
+    LazyColumn(
+        Modifier.scrollBar(list),
+        state = list,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        contentPadding = PaddingValues(end = SCROLL_BAR_ROOM, bottom = 24.dp)
+    ) {
         groupList(lists) {
             lists.groups.forEach { g ->
                 val isOpen = !closed && g.code == vm.selectedGroup
@@ -407,8 +418,11 @@ private fun GroupText(g: LanguageGroup, toggle: Boolean = true) {
 private fun GroupCategories(vm: CategoriesViewModel, categories: List<CategoryEntity>, query: String, modifier: Modifier) {
     val selected = vm.selectedGroup
     val shown = remember(categories, selected, query) { vm.shown(categories, selected, query) }
+    val list = rememberLazyListState()
+    // The bar is in the panel's own margin, beside the cards.
     LazyColumn(
-        modifier.background(Palette.surfaceLow).padding(16.dp),
+        modifier.background(Palette.surfaceLow).padding(vertical = 16.dp).scrollBar(list).padding(horizontal = 16.dp),
+        state = list,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         // Just this language's categories: all of them, say, without choosing every language.

@@ -334,7 +334,8 @@ internal fun emptyTitles(vm: VodBrowseViewModel, pid: Long, view: VodView): Empt
     val nav = LocalNavigator.current
     return when {
         view.show == VodShow.FAVOURITES -> EmptyTitles(R.string.vod_no_favourites)
-        view.category != null || view.show != VodShow.ALL -> EmptyTitles(R.string.vod_none_shown)
+        // The lowest rated leave out the titles with no rating: these are loaded, just not shown.
+        view.category != null || view.show != VodShow.ALL || view.sort == VodSort.RATING_LOW -> EmptyTitles(R.string.vod_none_shown)
         else -> EmptyTitles(
             R.string.vod_nothing_here,
             listOf(R.string.vod_load_now to vm::loadNow, R.string.vod_choose_categories to { nav.push(Screen.Categories(pid)) })
@@ -358,6 +359,8 @@ internal fun sortName(sort: VodSort, movies: Boolean) = appString(
         VodSort.NEWEST -> if (movies) R.string.vod_recently_added else R.string.vod_newest_episode
         VodSort.TITLE -> R.string.vod_sort_title
         VodSort.YEAR -> R.string.vod_sort_year
+        VodSort.RATING_HIGH -> R.string.vod_sort_rating_high
+        VodSort.RATING_LOW -> R.string.vod_sort_rating_low
     }
 )
 

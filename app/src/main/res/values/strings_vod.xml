@@ -91,6 +91,8 @@
     <string name="vod_newest_episode">Newest episode</string>
     <string name="vod_sort_title">Title</string>
     <string name="vod_sort_year">Year</string>
+    <string name="vod_sort_rating_high">Highest rated</string>
+    <string name="vod_sort_rating_low">Lowest rated</string>
     <string name="vod_pick_category">Category</string>
     <string name="vod_pick_filter">Filter</string>
     <string name="vod_pick_sort">Sort</string>
