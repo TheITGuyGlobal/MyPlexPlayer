@@ -29,6 +29,13 @@ enum class BufferSize { SMALL, NORMAL, LARGE }
  */
 enum class LayoutMode { AUTO, TV, TOUCH }
 
+/**
+ * The app that plays YouTube trailers (MyTVPlayer 1.66.0, the owner, 2026-12-23): whichever the system offers (the
+ * default: any app that opens YouTube addresses, and the system asks when there are several), or one named here (see
+ * TrailerApps). A server's own trailers play in this app.
+ */
+enum class TrailerApp { SYSTEM, YOUTUBE, SMARTTUBE, SMARTTUBE_BETA }
+
 /** Serializable for backups (see BackupRepository). */
 @Serializable
 data class Settings(
@@ -53,6 +60,7 @@ data class Settings(
     val accent: Int = AccentPalette.DEFAULT,
     val largeText: Boolean = false,
     val layout: LayoutMode = LayoutMode.AUTO,
+    val trailerApp: TrailerApp = TrailerApp.SYSTEM,
     /**
      * On a touch screen, the system bars hidden on every screen, not only while watching (the owner, 2026-11-28: off by
      * default).
@@ -104,6 +112,7 @@ class SettingsRepository(private val context: Context) {
         val accent = intPreferencesKey("accent")
         val largeText = booleanPreferencesKey("large_text")
         val layout = stringPreferencesKey("layout")
+        val trailerApp = stringPreferencesKey("trailer_app")
         val fullScreen = booleanPreferencesKey("full_screen")
         val backdrop = intPreferencesKey("backdrop_level")
         val autoSkipIntro = intPreferencesKey("auto_skip_intro")
@@ -161,6 +170,7 @@ class SettingsRepository(private val context: Context) {
             accent = valueOr(K.accent, d.accent),
             largeText = valueOr(K.largeText, d.largeText),
             layout = enumOr(this[K.layout], d.layout),
+            trailerApp = enumOr(this[K.trailerApp], d.trailerApp),
             fullScreen = valueOr(K.fullScreen, d.fullScreen),
             backdropLevel = BackdropLevel.valid(valueOr(K.backdrop, d.backdropLevel)),
             autoSkipIntroSec = valueOr(K.autoSkipIntro, d.autoSkipIntroSec),
@@ -199,6 +209,7 @@ class SettingsRepository(private val context: Context) {
             prefs[K.accent] = s.accent
             prefs[K.largeText] = s.largeText
             prefs[K.layout] = s.layout.name
+            prefs[K.trailerApp] = s.trailerApp.name
             prefs[K.fullScreen] = s.fullScreen
             prefs[K.backdrop] = s.backdropLevel
             prefs[K.autoSkipIntro] = s.autoSkipIntroSec

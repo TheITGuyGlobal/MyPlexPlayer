@@ -8,9 +8,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,14 +23,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.Text
 import com.biskyt.myplexplayer.R
+import com.biskyt.myplexplayer.container
 import com.biskyt.myplexplayer.core.plex.TitleLink
 import com.biskyt.myplexplayer.core.tmdb.TmdbVideo
 import com.biskyt.myplexplayer.core.vod.CastMember
+import com.biskyt.myplexplayer.data.TrailerApp
 import com.biskyt.myplexplayer.ui.theme.BoardStyle
 import com.biskyt.myplexplayer.ui.theme.EXTRA_BOLD
 import com.biskyt.myplexplayer.ui.theme.Palette
 import com.biskyt.myplexplayer.ui.theme.SEMI_BOLD
 import com.biskyt.myplexplayer.ui.theme.bd
+import kotlinx.coroutines.flow.map
 
 /**
  * Opens a title's link here, or, where this device can't (no browser), shows it as a QR code to open on a phone: what
@@ -43,8 +48,8 @@ fun rememberLinkOpener(): (TitleLink) -> Unit {
 }
 
 /**
- * Plays a trailer by its page ([url], on YouTube or Vimeo), which the YouTube or Vimeo app (or another, such as
- * SmartTube) opens and plays; where nothing can open it, shows that address as a QR code (with "Open on this TV"). Not a
+ * Plays a trailer by its page ([url], on YouTube or Vimeo), which the app chosen in Settings plays (see
+ * [openTrailer]), else the YouTube or Vimeo app or another that opens it; where nothing can open it, shows that address as a QR code (with "Open on this TV"). Not a
  * "vnd.youtube:" link: on Android TV the YouTube app then opens without the video, and SmartTube calls it a bad intent.
  * MyTVPlayer's, for a TMDB page's trailer (a server's own trailer plays in the app's player).
  */
@@ -53,7 +58,11 @@ fun rememberTrailerOpener(): (String) -> Unit {
     val context = LocalContext.current
     var shown by remember { mutableStateOf<String?>(null) }
     shown?.let { LinkPanel(stringResource(R.string.vod_trailer), it) { shown = null } }
-    return remember(context) { { url -> if (openLink(context, url) != null) shown = url } }
+    // Read before the press, so that the trailer opens at the press: a read then would open it a moment later, or not
+    // at all if the panel with the button closed meanwhile. Until it is read (at once), the system's own way.
+    val app by remember(context) { context.container.settings.settings.map { it.trailerApp } }.collectAsState(TrailerApp.SYSTEM)
+    val chosen = rememberUpdatedState(app)
+    return remember(context) { { url -> if (openTrailer(context, url, chosen.value) != null) shown = url } }
 }
 
 /**

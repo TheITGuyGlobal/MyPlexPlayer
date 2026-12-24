@@ -2,6 +2,10 @@
 
 Each version's section becomes its GitHub release notes, so it is written for the people using the app.
 
+## 1.34.0
+- Settings › Misc has "Play trailers with": System, YouTube, SmartTube or SmartTube beta.
+- SmartTube plays a trailer outside your YouTube history, and closes at its end.
+
 ## 1.33.0
 - Movies and TV Shows can be sorted by rating, highest or lowest first.
 - The lists on the Categories settings page have scroll bars.

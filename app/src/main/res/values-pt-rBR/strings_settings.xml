@@ -218,4 +218,7 @@
     <string name="settings_server_test_none">O plex.tv não dá nenhum endereço para este servidor.</string>
     <string name="settings_match_frame_rate">Ajustar taxa de quadros</string>
     <string name="settings_match_frame_rate_help">Muda a taxa de atualização da tela conforme o vídeo. A tela pode ficar preta por um instante na troca.</string>
+    <string name="settings_trailer_app">Reproduzir trailers com</string>
+    <string name="settings_trailer_app_help">Os trailers do YouTube abrem neste app. O SmartTube os reproduz fora do seu histórico do YouTube.</string>
+    <string name="settings_trailer_app_system">Sistema</string>
 </resources>
