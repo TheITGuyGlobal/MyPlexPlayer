@@ -167,6 +167,18 @@ private const val LIKE_Q = "LIKE '%' || :q || '%' ESCAPE '\\'"
 /** A channel matches a typed filter by name, or by the start of its number. Shared by the lists and search. */
 private const val CHANNEL_MATCH = "(name $LIKE_Q OR $NUMBER_MATCH)"
 
+/** The whole text, its start, or the start of a later word in it is the searched text (LIKE: whatever the letters' case). */
+private const val IS_Q = "LIKE :q ESCAPE '\\'"
+private const val STARTS_Q = "LIKE :q || '%' ESCAPE '\\'"
+private const val WORD_Q = "LIKE '% ' || :q || '%' ESCAPE '\\'"
+
+/**
+ * How close a name or title is to the searched text (MyTVPlayer 1.65.0, the owner, 2026-12-23: the closest first, "NCIS"
+ * before "NCIS Sydney"): 0 for the whole name, 1 for its start, 2 for the start of a later word, else 3.
+ */
+private const val CHANNEL_CLOSENESS = "CASE WHEN name $IS_Q THEN 0 WHEN name $STARTS_Q THEN 1 WHEN name $WORD_Q THEN 2 ELSE 3 END"
+private const val TITLE_CLOSENESS = "CASE WHEN title $IS_Q THEN 0 WHEN title $STARTS_Q THEN 1 WHEN title $WORD_Q THEN 2 ELSE 3 END"
+
 /** Lightweight row used to restore user preferences across syncs. */
 data class ChannelPrefs(val streamId: Long, val hidden: Boolean, val sortOrder: Int?)
 
@@ -202,10 +214,15 @@ interface ChannelDao {
     @Query("SELECT streamId FROM channel WHERE playlistId = :pid AND hidden = 0 ORDER BY position, name")
     suspend fun idsAll(pid: Long): List<Long>
 
-    /** Search: the same match as the list filter (name, or the number's start), first [limit] in list order. */
+    /**
+     * Search: the same match as the list filter (name, or the number's start). The first [limit]: the channel with
+     * that number, then the closest names first (see closeness), each in list order.
+     */
     @Query(
         """SELECT * FROM channel WHERE playlistId = :pid AND hidden = 0
-           AND $CHANNEL_MATCH ORDER BY position, name LIMIT :limit"""
+           AND $CHANNEL_MATCH
+           ORDER BY CASE WHEN number > 0 AND CAST(number AS TEXT) = :q THEN 0 ELSE 1 END, $CHANNEL_CLOSENESS, position, name
+           LIMIT :limit"""
     )
     suspend fun search(pid: Long, q: String, limit: Int): List<ChannelEntity>
 
@@ -527,10 +544,11 @@ interface VodDao {
     @Query("SELECT (SELECT COUNT(*) FROM movie WHERE playlistId = :pid) + (SELECT COUNT(*) FROM series WHERE playlistId = :pid)")
     suspend fun titleCount(pid: Long): Int
 
-    @Query("$MOVIE_CARD FROM movie WHERE playlistId = :pid AND title $LIKE_Q ORDER BY position, title LIMIT :limit")
+    /** Search: the titles that have [q], the closest first (see closeness), then in the order of their titles. */
+    @Query("$MOVIE_CARD FROM movie WHERE playlistId = :pid AND title $LIKE_Q ORDER BY $TITLE_CLOSENESS, title LIMIT :limit")
     suspend fun searchMovies(pid: Long, q: String, limit: Int): List<VodCard>
 
-    @Query("$SERIES_CARD FROM series WHERE playlistId = :pid AND title $LIKE_Q ORDER BY position, title LIMIT :limit")
+    @Query("$SERIES_CARD FROM series WHERE playlistId = :pid AND title $LIKE_Q ORDER BY $TITLE_CLOSENESS, title LIMIT :limit")
     suspend fun searchSeries(pid: Long, q: String, limit: Int): List<VodCard>
 
     /** Every movie of :pid, for "More like this" to find TMDB's suggestions in. */

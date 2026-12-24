@@ -14,4 +14,6 @@
     <!-- Options for a result (hold OK on it). -->
     <string name="search_open_movie">Open movie</string>
     <string name="search_open_series">Open series</string>
+    <!-- A button after the last result of a kind: shows the next ones. -->
+    <string name="search_more">More results</string>
 </resources>
