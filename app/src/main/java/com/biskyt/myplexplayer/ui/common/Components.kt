@@ -675,6 +675,8 @@ fun <T> LazyListScope.titledRow(
     move: MovableRow? = null,
     /** Left and Right stop at the row's ends (see sidewaysOnly), as on Home. */
     stopAtEnds: Boolean = false,
+    /** Shown after the last card, if given (Search's "More results"). */
+    after: (@Composable () -> Unit)? = null,
     card: @Composable (T) -> Unit
 ) {
     if (items.isEmpty()) return
@@ -692,7 +694,10 @@ fun <T> LazyListScope.titledRow(
                 state = state,
                 contentPadding = glowRoomPadding(),
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) { items(items, key = key) { Box(Modifier.raiseOnFocus()) { card(it) } } }
+            ) {
+                items(items, key = key) { Box(Modifier.raiseOnFocus()) { card(it) } }
+                if (after != null) item(key = "after") { after() }
+            }
         }
     }
 }

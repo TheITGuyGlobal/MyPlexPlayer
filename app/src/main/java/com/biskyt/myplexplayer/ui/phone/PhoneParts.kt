@@ -261,6 +261,8 @@ internal fun PhoneChannelCard(
     number: Boolean = false,
     favourite: Boolean = false,
     recording: Boolean = false,
+    /** The name takes the lines that it needs, to show in full (Search's cards, MyTVPlayer 1.66.2). */
+    fullName: Boolean = false,
     onClick: () -> Unit
 ) {
     LaunchedEffect(ch.streamId) { loader.request(ch.streamId) }
@@ -292,7 +294,7 @@ internal fun PhoneChannelCard(
                     color = Palette.text,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    maxLines = 1,
+                    maxLines = if (fullName) Int.MAX_VALUE else 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )

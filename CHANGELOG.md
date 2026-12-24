@@ -2,6 +2,12 @@
 
 Each version's section becomes its GitHub release notes, so it is written for the people using the app.
 
+## 1.32.0
+- Search shows the closest matches first, such as "NCIS" before "NCIS: Sydney".
+- Search finds names with the typed words in order, such as "Sky Sports Tennis" for "sky tennis".
+- Search has "More results" for series, films, channels and TV programmes.
+- Search shows channels' full names.
+
 ## 1.31.1
 - Favourite channels load faster on newer devices.
 

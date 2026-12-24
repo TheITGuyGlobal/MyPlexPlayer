@@ -9,4 +9,5 @@
 
     <string name="search_open_movie">Abrir filme</string>
     <string name="search_open_series">Abrir série</string>
+    <string name="search_more">Mais resultados</string>
 </resources>

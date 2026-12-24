@@ -632,6 +632,14 @@ touch. It's written in Kotlin with Compose for TV, Media3/ExoPlayer and Room.
     checks the query's form and its plan, and that `byNumber` uses the index on the number. Left out: `+hidden` in
     `byNumber` (its plan is right here), the catch-up lists and `searchProgrammes` (each Plex channel has its own guide
     key, so each programme is read once), and 1.64.6's guide writes (owner's choice, 2026-12-23).
+  - In 1.32.0: Search from 1.65.0 (`64a07d0`; merge `152fc89`) and 1.66.2 (`789cd76`). The closest names first
+    (`CHANNEL_CLOSENESS`, `TITLE_CLOSENESS` in Daos.kt; a typed channel number's channel first), the typed words in
+    order (`searchArg`), 30 of each kind with "More results" (`SearchKind`, `SearchLimits`, `SearchRepository.more`,
+    `MoreResults`, `titledRow(after)`), and the full channel name on Search's cards (`ChannelCard(category)`,
+    `FoundName`). Here a Plex server's one Live TV category has no name, so Search passes a blank category and
+    `FoundName` leaves out its line. The phone's cards take `fullName` (MyTVPlayer keys it on `detail`, which this
+    app's card has not). `SearchOrderTest` and `ChannelNameLinesUiTest`'s Search cases are on this app's data. Left out:
+    1.65.0's grid sort and Categories scroll bars (the next release), and its category name codes and languages (IPTV).
   - 1.64.0 to 1.64.3 (the playlist's phone page) do not apply. Their changes to the shared core `net/PhoneForm.kt`
     (`PhoneField`, `PhoneInput`, `PhoneChoice`), `ui/common/PhoneEntry.kt` and the renamed `settings_phone_*` strings
     are not taken (the owner, 2026-12-22: "leave PhoneForm as it is"). So `PhoneForm.kt` here is MyTVPlayer's from

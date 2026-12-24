@@ -34,6 +34,7 @@ import androidx.tv.material3.Text
 import com.biskyt.myplexplayer.R
 import com.biskyt.myplexplayer.data.ChannelFilter
 import com.biskyt.myplexplayer.data.RecordingMark
+import com.biskyt.myplexplayer.data.SearchKind
 import com.biskyt.myplexplayer.data.db.CAT_MOVIE
 import com.biskyt.myplexplayer.data.db.CAT_SERIES
 import com.biskyt.myplexplayer.data.db.ProgrammeHit
@@ -55,6 +56,7 @@ import com.biskyt.myplexplayer.ui.common.isLive
 import com.biskyt.myplexplayer.ui.common.rememberMinuteClock
 import com.biskyt.myplexplayer.ui.common.rememberRecordings
 import com.biskyt.myplexplayer.ui.common.vodDetails
+import com.biskyt.myplexplayer.ui.search.MoreResults
 import com.biskyt.myplexplayer.ui.search.Picked
 import com.biskyt.myplexplayer.ui.search.ResultOptions
 import com.biskyt.myplexplayer.ui.search.SearchViewModel
@@ -117,9 +119,19 @@ internal fun PhoneSearch(vm: SearchViewModel) {
                 item { Muted(stringResource(message, found.query), Modifier.padding(horizontal = PhoneGutter, vertical = 12.dp)) }
             }
             if (results == null || found.failed) return@LazyColumn
+
+            /** "More results" under the [kind] that has more. */
+            fun more(kind: SearchKind) {
+                if (kind !in results.more) return
+                item(key = "more-$kind") {
+                    MoreResults(Modifier.padding(horizontal = PhoneGutter)) { vm.showMore(kind) }
+                }
+            }
             // Series, films, then Live TV: channels, then TV programmes, as on a TV.
             vodResults(R.string.common_tab_series, CAT_SERIES, results.series, favouriteSeries, pid) { picked = it }
+            more(SearchKind.SERIES)
             vodResults(R.string.common_tab_movies, CAT_MOVIE, results.movies, favouriteMovies, pid) { picked = it }
+            more(SearchKind.MOVIES)
             if (results.channels.isNotEmpty()) {
                 item { PhoneSectionTitle(stringResource(R.string.common_channels)) }
                 channelCards(
@@ -128,8 +140,10 @@ internal fun PhoneSearch(vm: SearchViewModel) {
                     wide,
                     vm.nowNext,
                     { picked = Picked.Channel(it.streamId, it.name) },
-                    favouriteChannels
+                    favouriteChannels,
+                    fullNames = true
                 ) { play(it.streamId) }
+                more(SearchKind.CHANNELS)
             }
             if (results.programmes.isNotEmpty()) {
                 item { PhoneSectionTitle(stringResource(R.string.search_on_tv)) }
@@ -139,6 +153,7 @@ internal fun PhoneSearch(vm: SearchViewModel) {
                         picked = Picked.Channel(p.streamId, p.channelName, p)
                     }) { play(p.streamId) }
                 }
+                more(SearchKind.PROGRAMMES)
             }
         }
     }
