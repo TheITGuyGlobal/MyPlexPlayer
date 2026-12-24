@@ -2,6 +2,10 @@
 
 Each version's section becomes its GitHub release notes, so it is written for the people using the app.
 
+## 1.33.0
+- Movies and TV Shows can be sorted by rating, highest or lowest first.
+- The lists on the Categories settings page have scroll bars.
+
 ## 1.32.0
 - Search shows the closest matches first, such as "NCIS" before "NCIS: Sydney".
 - Search finds names with the typed words in order, such as "Sky Sports Tennis" for "sky tennis".

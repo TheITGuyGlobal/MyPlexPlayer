@@ -640,6 +640,12 @@ touch. It's written in Kotlin with Compose for TV, Media3/ExoPlayer and Room.
     `FoundName` leaves out its line. The phone's cards take `fullName` (MyTVPlayer keys it on `detail`, which this
     app's card has not). `SearchOrderTest` and `ChannelNameLinesUiTest`'s Search cases are on this app's data. Left out:
     1.65.0's grid sort and Categories scroll bars (the next release), and its category name codes and languages (IPTV).
+  - In 1.33.0: the rest of 1.65.0 that applies. The grids' Sort has "Highest rated" and "Lowest rated" (`VodSort`
+    `RATING_HIGH`, `RATING_LOW` in `gridQuery`; the lowest first leaves out the titles with no rating, and equal ratings
+    are in Title order), and Settings › Categories' lists have scroll bars (`ui/common/ScrollBar.kt` and
+    `ScrollBarTest` as MyTVPlayer has them). Left out: its database version 21 indexes and `sortedCards` (for 200,000
+    films; a Plex library has thousands, and this app's Title and Year orders sort in SQL already) and its "default"
+    order's name (here Newest stays).
   - 1.64.0 to 1.64.3 (the playlist's phone page) do not apply. Their changes to the shared core `net/PhoneForm.kt`
     (`PhoneField`, `PhoneInput`, `PhoneChoice`), `ui/common/PhoneEntry.kt` and the renamed `settings_phone_*` strings
     are not taken (the owner, 2026-12-22: "leave PhoneForm as it is"). So `PhoneForm.kt` here is MyTVPlayer's from
