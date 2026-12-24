@@ -68,6 +68,7 @@ import com.biskyt.myplexplayer.ui.theme.BOLD
 import com.biskyt.myplexplayer.ui.theme.BoardStyle
 import com.biskyt.myplexplayer.ui.theme.EXTRA_BOLD
 import com.biskyt.myplexplayer.ui.theme.LocalFormFactor
+import com.biskyt.myplexplayer.ui.theme.LocalLargeText
 import com.biskyt.myplexplayer.ui.theme.MEDIUM
 import com.biskyt.myplexplayer.ui.theme.Palette
 import com.biskyt.myplexplayer.ui.theme.bd
@@ -295,8 +296,11 @@ fun FilmPage(
                     )
                 }
                 d?.scores?.let { ScoresRow(it) }
-                // One line fewer under the original title's line, so that the buttons stay above the cast.
-                val lines = if (original != null && d.cast.isNotEmpty()) 2 else 3
+                // One line fewer under the original title's line, so that the buttons stay above the cast, and one fewer
+                // in large text when the file's labels take a row (MyTVPlayer 1.67.3).
+                val withCast = d?.cast?.isNotEmpty() == true
+                val tight = withCast && d.media?.badges?.isNotEmpty() == true && LocalLargeText.current
+                val lines = 3 - (if (original != null && withCast) 1 else 0) - (if (tight) 1 else 0)
                 d?.plot?.let { PlotWithMore(movie.title, it, FilmPlot.current, maxLines = lines) }
                 d?.let {
                     people(it.directors, it.writers)

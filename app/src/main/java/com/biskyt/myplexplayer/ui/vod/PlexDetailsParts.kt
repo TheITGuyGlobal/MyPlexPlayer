@@ -1,18 +1,8 @@
 package com.biskyt.myplexplayer.ui.vod
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.tv.material3.Text
 import com.biskyt.myplexplayer.AppContainer
 import com.biskyt.myplexplayer.R
 import com.biskyt.myplexplayer.appString
@@ -32,10 +22,6 @@ import com.biskyt.myplexplayer.ui.common.formatRuntime
 import com.biskyt.myplexplayer.ui.common.perform
 import com.biskyt.myplexplayer.ui.common.trailerActions
 import com.biskyt.myplexplayer.ui.player.DescribedEpisode
-import com.biskyt.myplexplayer.ui.theme.BoardStyle
-import com.biskyt.myplexplayer.ui.theme.EXTRA_BOLD
-import com.biskyt.myplexplayer.ui.theme.Palette
-import com.biskyt.myplexplayer.ui.theme.bd
 import java.io.IOException
 
 // MyPlexPlayer's own parts of the film and series pages (the shared ones are in DetailsParts.kt, as in MyTVPlayer).
@@ -230,33 +216,3 @@ fun runtimeOf(seconds: Int?): String? = seconds?.takeIf { it > 0 }?.let(::format
 /** The source [playlistId], or a failure to load (the server gone from the app meanwhile). */
 suspend fun AppContainer.source(playlistId: Long): PlaylistEntity =
     playlists.get(playlistId) ?: throw IOException(appString(R.string.vod_episodes_failed))
-
-/**
- * The picture and sound labels ("4K", "Dolby Vision", "Dolby Atmos 7.1"), 8 apart; [small] on the series page's open
- * episode, on the page's background. With [wrap] (a phone's narrow page), the labels that do not fit go on the next
- * line.
- */
-@Composable
-fun LabelRow(labels: List<String>, modifier: Modifier = Modifier, small: Boolean = false, wrap: Boolean = false) {
-    val gap = if (small) 6.bd else 8.bd
-    val each = @Composable {
-        labels.forEach {
-            Text(
-                it,
-                style = if (small) LabelSmall.current else LabelText.current,
-                maxLines = 1,
-                modifier = Modifier.clip(LabelShape).background(if (small) Palette.background else Palette.surfaceHigh)
-                    .padding(horizontal = if (small) 7.bd else 8.bd, vertical = if (small) 1.bd else 2.bd)
-            )
-        }
-    }
-    if (wrap) {
-        Box(modifier.testTag("labels")) { WrapRow(gap, each) }
-    } else {
-        Row(modifier.testTag("labels"), horizontalArrangement = Arrangement.spacedBy(gap)) { each() }
-    }
-}
-
-private val LabelShape = RoundedCornerShape(5.bd)
-private val LabelText = BoardStyle(12, EXTRA_BOLD)
-private val LabelSmall = BoardStyle(11, EXTRA_BOLD)

@@ -672,6 +672,11 @@ touch. It's written in Kotlin with Compose for TV, Media3/ExoPlayer and Room.
       `byteAt`, `rangesServed`, the catch-up player), "Resume from last played" and its sync (`ChannelPlayerViewModel`
       is not here), `PlayerViewModel.startOver()` (no catch-up's Start over here), and the episode table's delete (no
       episode table here). 1.66.8's Search length check was here already (1.32.0).
+  - In 1.35.2: from 1.67.3 (`dd265b1`; merge `3aad604`), where MyTVPlayer took this app's file labels (the owner,
+    2026-12-24). `LabelRow` is in the shared `DetailsParts.kt` as MyTVPlayer has it (PlexDetailsParts.kt's copy deleted).
+    The TV film page gives the plot one line fewer when large text, the cast and the labels all show (`tight`):
+    `FilmLabelsUiTest` found the buttons 4 dp below the cast's heading here. 1.67.2's episode size in `episodeLength`
+    was taken back by 1.67.3, and its section titles and category codes are IPTV only.
   - 1.64.0 to 1.64.3 (the playlist's phone page) do not apply. Their changes to the shared core `net/PhoneForm.kt`
     (`PhoneField`, `PhoneInput`, `PhoneChoice`), `ui/common/PhoneEntry.kt` and the renamed `settings_phone_*` strings
     are not taken (the owner, 2026-12-22: "leave PhoneForm as it is"). So `PhoneForm.kt` here is MyTVPlayer's from
