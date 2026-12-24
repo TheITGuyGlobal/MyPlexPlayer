@@ -2,6 +2,9 @@
 
 Each version's section becomes its GitHub release notes, so it is written for the people using the app.
 
+## 1.35.2
+- With large text, a film page's buttons no longer cover the cast.
+
 ## 1.35.1
 - A removed server goes at once, and its lists are deleted in the background.
 
