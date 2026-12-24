@@ -4,6 +4,7 @@ import com.biskyt.myplexplayer.data.db.CAT_LIVE
 import com.biskyt.myplexplayer.data.db.CAT_MOVIE
 import com.biskyt.myplexplayer.data.db.CAT_SERIES
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The active playlist's favourites, for marking them in lists and offering "Add" or "Remove": one source for every
@@ -49,12 +51,22 @@ class Favourites(
 
     /**
      * A move of [type]'s favourites from [original] ended at [ids]. Channels' order is Plex's: it's saved there now,
-     * once, and put back here if Plex doesn't take it: the save, if one is made.
+     * once, and put back here if Plex doesn't take it: the save, if one is made. A move puts it back with [putBack]
+     * (through MovedOrders, after the move's own writes); without it, it is written here.
      */
-    fun moveEnded(playlistId: Long, type: String, original: List<Long>, ids: List<Long>): Job? {
+    fun moveEnded(playlistId: Long, type: String, original: List<Long>, ids: List<Long>, putBack: (() -> Unit)? = null): Job? {
         if (type != CAT_LIVE || ids == original) return null
         // In the app's scope: leaving the screen as the move ends doesn't cut the save short.
-        return scope.launch { if (!channelRepo.saveFavouriteOrder(playlistId, ids)) setOrder(playlistId, type, original, before = ids) }
+        return scope.launch {
+            if (channelRepo.saveFavouriteOrder(playlistId, ids)) return@launch
+            if (putBack ==
+                null
+            ) {
+                setOrder(playlistId, type, original, before = ids)
+            } else {
+                withContext(Dispatchers.Main.immediate) { putBack() }
+            }
+        }
     }
 
     companion object {

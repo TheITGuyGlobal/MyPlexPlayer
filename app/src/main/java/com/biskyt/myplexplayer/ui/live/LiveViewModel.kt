@@ -235,6 +235,6 @@ class LiveViewModel(
     }
 
     /** Moving a favourite within Favourites (the list, not the guide). */
-    val mover = FavouriteMover(viewModelScope, c.favourites) { playlistId.value }
+    val mover = FavouriteMover(viewModelScope, c.favourites, c.movedOrders) { playlistId.value }
     val canMoveFavourite: Boolean get() = filter.value == ChannelFilter.Favourites && !guideMode && query.value.isEmpty()
 }

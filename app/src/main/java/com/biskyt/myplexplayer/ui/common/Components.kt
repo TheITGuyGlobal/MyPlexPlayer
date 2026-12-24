@@ -683,6 +683,10 @@ fun <T> LazyListScope.titledRow(
     item(key = title) {
         Column(Modifier.padding(top = topPadding)) {
             SectionTitle(stringResource(title))
+
+            // A favourite being moved shows in its new place at once (see FavouriteMover).
+            @Suppress("NAME_SHADOWING")
+            val items = arranged(move?.mover, move?.type.orEmpty(), items, key)
             val state = rememberLazyListState()
             if (move != null) {
                 MoveHint(move.mover, move.type, MoveLayout.ROW)

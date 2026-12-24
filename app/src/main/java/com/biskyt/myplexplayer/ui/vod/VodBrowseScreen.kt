@@ -205,7 +205,7 @@ class VodBrowseViewModel(
     }
 
     /** Moving a favourite within Favourites. */
-    val mover = FavouriteMover(viewModelScope, c.favourites) { playlist.value?.id ?: 0 }
+    val mover = FavouriteMover(viewModelScope, c.favourites, c.movedOrders) { playlist.value?.id ?: 0 }
 
     /** Whether [card] has been watched, for its menu; null where it can't be marked. */
     suspend fun watched(card: VodCard): Boolean? = playlist.value?.let { c.vod.watched(it.id, type, card) }

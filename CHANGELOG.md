@@ -2,6 +2,9 @@
 
 Each version's section becomes its GitHub release notes, so it is written for the people using the app.
 
+## 1.35.0
+- A favourite on Home moves at once, also while the server updates.
+
 ## 1.34.0
 - Settings › Misc has "Play trailers with": System, YouTube, SmartTube or SmartTube beta.
 - SmartTube plays a trailer outside your YouTube history, and closes at its end.
