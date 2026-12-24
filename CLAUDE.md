@@ -650,6 +650,14 @@ touch. It's written in Kotlin with Compose for TV, Media3/ExoPlayer and Room.
     `trailer_app`, kept by a restore). `ui/common/TrailerApps.kt` and `TrailerAppsTest` are as MyTVPlayer has them,
     and `rememberTrailerOpener` reads the setting before the press. Only TMDB's YouTube trailers go to the app chosen:
     a server's own trailers play in this app.
+  - In 1.35.0: 1.66.7's Move (`a0f8749`): Move starts at once, and each step shows at once, also while an update holds
+    the database. `ui/common/MoveFavourite.kt` is as MyTVPlayer has it (`FavouriteMover` with `MovedOrders`, one in
+    `AppContainer.movedOrders`; `arranged()` in `titledRow` and Home's channel row), apart from this app's `save()`:
+    it sends a channel move to Plex (`Favourites.moveEnded`), and when Plex refuses it, `putBack` stores the first order
+    through `MovedOrders` (`putBack`), after the move's own writes, unless a later move changed the order since. Only
+    Home's rows show a step at once: Live TV's Favourites and the grids are paged lists, as in MyTVPlayer. `MoveFavouritesUiTest` has its three cases on this app's
+    channels, and one for Plex's refusal. Left out: its copy of favourites' pictures (`PlaylistCopy`: none here) and
+    QueryPlansTest's new helpers (this app's test already checks each query's text).
   - 1.64.0 to 1.64.3 (the playlist's phone page) do not apply. Their changes to the shared core `net/PhoneForm.kt`
     (`PhoneField`, `PhoneInput`, `PhoneChoice`), `ui/common/PhoneEntry.kt` and the renamed `settings_phone_*` strings
     are not taken (the owner, 2026-12-22: "leave PhoneForm as it is"). So `PhoneForm.kt` here is MyTVPlayer's from

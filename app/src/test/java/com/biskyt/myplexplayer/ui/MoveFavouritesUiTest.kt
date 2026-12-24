@@ -12,6 +12,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
+import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
 import com.biskyt.myplexplayer.R
 import com.biskyt.myplexplayer.data.ChannelFilter
@@ -28,9 +29,16 @@ import com.biskyt.myplexplayer.testutil.createUiComposeRule
 import com.biskyt.myplexplayer.testutil.scrollToHomeRow
 import com.biskyt.myplexplayer.testutil.waitAdvancingClock
 import com.biskyt.myplexplayer.testutil.waitForText
+import com.biskyt.myplexplayer.ui.common.FavouriteList
+import com.biskyt.myplexplayer.ui.common.FavouriteMover
 import com.biskyt.myplexplayer.ui.theme.MyPlexTheme
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -66,12 +74,13 @@ class MoveFavouritesUiTest {
 
     private var backDispatcher: androidx.activity.OnBackPressedDispatcher? = null
 
-    private fun show(start: Screen) {
+    private fun show(start: Screen): Navigator {
         val navigator = navigators.new(start)
         compose.setContent {
             backDispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             MyPlexTheme { NavHost(remember { navigator }) { ScreenContent(it) } }
         }
+        return navigator
     }
 
     /** The remote's Back, as the activity gets it. */
@@ -83,9 +92,10 @@ class MoveFavouritesUiTest {
     private fun waitFor(text: String) = compose.waitForText(text, stepMs = 50)
 
     /** Home with its channels' row in view (Live TV comes last, below the films). */
-    private fun showHomeChannels() {
-        show(Screen.Home)
+    private fun showHomeChannels(): Navigator {
+        val navigator = show(Screen.Home)
         compose.scrollToHomeRow(R.string.home_on_now, loaded = R.string.home_favourite_movies)
+        return navigator
     }
 
     private fun order(type: String) = runBlocking { app.container.favourites.order(playlistId, type) }
@@ -191,5 +201,140 @@ class MoveFavouritesUiTest {
         val ONE = plexChannelId("ch-1")
         val TWO = plexChannelId("ch-2")
         val THREE = plexChannelId("ch-3")
+    }
+
+    /** Where the card with [text] is across the screen. */
+    private fun left(text: String) = compose.onAllNodes(hasText(text) and hasClickAction())[0].fetchSemanticsNode().boundsInRoot.left
+
+    /**
+     * Runs [block] while a write holds the database, as a write of an update that takes long. MyTVPlayer's owner,
+     * 2026-12-24: while the playlist updated, a favourite on Home did not move, and OK did not keep it in a new place.
+     * The move waited for its own writes, which wait for the update's.
+     */
+    private fun whileDatabaseIsHeld(block: () -> Unit) {
+        val inside = CompletableDeferred<Unit>()
+        val letGo = CompletableDeferred<Unit>()
+        val update = CoroutineScope(Dispatchers.IO).launch {
+            app.container.db.withTransaction {
+                app.container.db.playlists().setLastSync(playlistId, System.currentTimeMillis())
+                inside.complete(Unit)
+                letGo.await()
+            }
+        }
+        try {
+            runBlocking { inside.await() }
+            block()
+        } finally {
+            letGo.complete(Unit)
+            runBlocking { update.join() }
+        }
+    }
+
+    @Test
+    fun `on Home, a favourite channel moves at once while an update holds the database, and is stored after it`() {
+        showHomeChannels()
+        waitFor("Three")
+        whileDatabaseIsHeld {
+            move("One")
+            assertTrue(left("One") < left("Two"))
+            press(Key.DirectionRight)
+            compose.waitAdvancingClock(stepMs = 50) { left("Two") < left("One") && left("One") < left("Three") }
+            press(Key.DirectionRight)
+            compose.waitAdvancingClock(stepMs = 50) { left("Three") < left("One") }
+            // OK keeps it there: nothing is stored yet, and it stays where it was put.
+            press(Key.DirectionCenter)
+            compose.waitAdvancingClock(stepMs = 50) {
+                compose.onAllNodes(hasText("Back to cancel", substring = true)).fetchSemanticsNodes().isEmpty()
+            }
+            assertEquals(listOf(ONE, TWO, THREE), order(CAT_LIVE))
+            assertTrue(left("Three") < left("One"))
+        }
+        // The update's write ended: the new order is stored (and sent to Plex), and the row stays as it is.
+        waitForOrder(CAT_LIVE, listOf(TWO, THREE, ONE))
+        compose.waitAdvancingClock(stepMs = 50) { plex.favouriteChannels == listOf("ch-2", "ch-3", "ch-1") }
+        assertTrue(left("Two") < left("Three") && left("Three") < left("One"))
+    }
+
+    @Test
+    fun `a move kept while the database is held is stored also when Home closes before the write`() {
+        val navigator = showHomeChannels()
+        waitFor("Three")
+        whileDatabaseIsHeld {
+            move("One")
+            press(Key.DirectionRight)
+            compose.waitAdvancingClock(stepMs = 50) { left("Two") < left("One") }
+            press(Key.DirectionCenter)
+            // Another tab: Home and its view model go, with the write still to come.
+            compose.runOnUiThread { navigator.reset(Screen.Settings) }
+            compose.waitAdvancingClock(stepMs = 50) { navigator.current.screen == Screen.Settings }
+        }
+        waitForOrder(CAT_LIVE, listOf(TWO, ONE, THREE))
+    }
+
+    @Test
+    fun `a move that is not stored yet counts for a screen that opens after it`() {
+        show(Screen.Settings)
+        val c = app.container
+
+        // Two screens' movers, as Home has one and Live TV another (or Home again, after another tab).
+        fun mover() = FavouriteMover(CoroutineScope(Dispatchers.Main.immediate), c.favourites, c.movedOrders) { playlistId }
+        val first = mover()
+        val second = mover()
+        whileDatabaseIsHeld {
+            compose.runOnUiThread { first.start(CAT_LIVE, ONE) }
+            compose.waitAdvancingClock(stepMs = 50) { first.moving != null }
+            compose.runOnUiThread {
+                first.step(1)
+                first.save()
+            }
+            // The other screen shows the order as moved, and its own move counts from it.
+            assertEquals(listOf(TWO, ONE, THREE), second.arrangement(CAT_LIVE)?.ids)
+            compose.runOnUiThread { second.start(CAT_LIVE, THREE) }
+            compose.waitAdvancingClock(stepMs = 50) { second.moving != null }
+            compose.runOnUiThread {
+                second.step(-1)
+                second.save()
+            }
+            assertEquals(listOf(TWO, THREE, ONE), first.arrangement(CAT_LIVE)?.ids)
+            assertEquals(listOf(ONE, TWO, THREE), order(CAT_LIVE))
+        }
+        waitForOrder(CAT_LIVE, listOf(TWO, THREE, ONE))
+        compose.waitAdvancingClock(stepMs = 50) { plex.favouriteChannels == listOf("ch-2", "ch-3", "ch-1") }
+    }
+
+    @Test
+    fun `on Home, a channel move that Plex does not take goes back, on the row and in the database`() {
+        showHomeChannels()
+        waitFor("Three")
+        plex.favouritesFail = true
+        move("One")
+        press(Key.DirectionRight)
+        compose.waitAdvancingClock(stepMs = 50) { left("Two") < left("One") }
+        press(Key.DirectionCenter)
+        // The move's own write, then Plex's refusal puts the first order back after it.
+        waitForOrder(CAT_LIVE, listOf(ONE, TWO, THREE))
+        compose.waitAdvancingClock(stepMs = 50) { left("One") < left("Two") }
+        assertEquals(listOf(ONE, TWO, THREE), order(CAT_LIVE))
+        assertEquals(listOf("ch-1", "ch-2", "ch-3"), plex.favouriteChannels)
+    }
+
+    @Test
+    fun `Plex's refusal of a move does not undo a later move`() {
+        show(Screen.Settings)
+        val c = app.container
+        val mover = FavouriteMover(CoroutineScope(Dispatchers.Main.immediate), c.favourites, c.movedOrders) { playlistId }
+        val list = FavouriteList(playlistId, CAT_LIVE)
+        compose.runOnUiThread { mover.start(CAT_LIVE, ONE) }
+        compose.waitAdvancingClock(stepMs = 50) { mover.moving != null }
+        compose.runOnUiThread {
+            mover.step(1)
+            mover.save()
+            // A second move, made before Plex answered the first.
+            c.movedOrders.store(list, listOf(TWO, THREE, ONE))
+            // Plex's refusal of the first move ([TWO, ONE, THREE]) now changes nothing.
+            c.movedOrders.putBack(list, listOf(TWO, ONE, THREE), listOf(ONE, TWO, THREE))
+        }
+        waitForOrder(CAT_LIVE, listOf(TWO, THREE, ONE))
+        assertEquals(listOf(TWO, THREE, ONE), c.movedOrders.of(list)?.ids ?: order(CAT_LIVE))
     }
 }

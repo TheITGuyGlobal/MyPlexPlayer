@@ -13,7 +13,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -35,6 +37,8 @@ import com.biskyt.myplexplayer.data.Favourites
 import com.biskyt.myplexplayer.ui.theme.LocalAccent
 import com.biskyt.myplexplayer.ui.theme.LocalFormFactor
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -47,70 +51,189 @@ enum class MoveLayout(val arrows: String) {
     GRID("◀ ▶ ▲ ▼")
 }
 
+/** One playlist's favourites of one type (CAT_LIVE, CAT_SERIES or CAT_MOVIE). */
+data class FavouriteList(val playlistId: Long, val type: String)
+
+/** The order of a list's favourites as moved so far ([ids]), and whether it is [written] to the database. */
+class Arrangement(val list: FavouriteList, val ids: List<Long>, val written: Boolean = false) {
+    /** [items] in this order. One that it does not have (a favourite added since) goes after the others. */
+    fun <T> order(items: List<T>, id: (T) -> Long): List<T> {
+        val places = HashMap<Long, Int>(ids.size * 2)
+        ids.forEachIndexed { place, item -> places[item] = place }
+        return items.sortedBy { places[id(it)] ?: Int.MAX_VALUE }
+    }
+}
+
 /**
- * Moving a favourite within its list (Home's rows, Live TV's Favourites, the Movies and Series Favourites grids). Each
- * step is stored at once, so every list showing it follows; Back puts the order back as it was. Channels' order is
- * Plex's: saved there when the move ends ([Favourites.moveEnded]), not at each step.
+ * The orders of favourites as moved and not yet shown by the database itself, for every screen (one for the app, see
+ * AppContainer): a move shows before it is written (see [FavouriteMover]), so a screen that opens before the write
+ * must show it too, and the write must not be lost when the screen that made it closes. [scope] is the app's.
  */
-class FavouriteMover(private val scope: CoroutineScope, private val favourites: Favourites, private val playlistId: () -> Long) {
-    /**
-     * The favourite being moved: its list's type (CAT_LIVE, CAT_SERIES or CAT_MOVIE) and id, the order before, and how
-     * many of them its list shows (Home's rows show the first few).
-     */
-    class Moving(val type: String, val id: Long, val original: List<Long>, val shown: Int)
-
-    var moving by mutableStateOf<Moving?>(null)
-        private set
-
-    // The order as moved so far, and as stored: steps change the first at once, and a write catches the second up
-    // (writes queued behind it, from a held arrow, then find nothing left to do).
-    private var order = emptyList<Long>()
-    private var stored = emptyList<Long>()
+class MovedOrders(private val scope: CoroutineScope, private val favourites: Favourites) {
+    // The order of each list as moved so far (steps change it at once), and as written: a write catches the second up
+    // (writes queued behind it, from a held arrow, then find nothing left to do). Both on the main thread only.
+    private val arrangements = mutableStateMapOf<FavouriteList, Arrangement>()
+    private val written = HashMap<FavouriteList, List<Long>>()
     private val lock = Mutex()
 
-    /** The id of the favourite of [type] being moved, if one is. */
-    fun movingId(type: String) = moving?.takeIf { it.type == type }?.id
+    /** The list that a favourite is being moved in: its order as moved stays until the move ends. */
+    private var moving: FavouriteList? = null
 
-    fun start(type: String, id: Long, shown: Int = Int.MAX_VALUE) = scope.launch {
-        lock.withLock {
-            val original = favourites.order(playlistId(), type)
-            // Every favourite gets a place of its own (those from before 1.2.0 share place 0).
-            favourites.setOrder(playlistId(), type, original)
-            order = original
-            stored = original
-            moving = Moving(type, id, original, shown)
-        }
+    /** The order of [list] as moved, while a screen must show it in place of the stored one. */
+    fun of(list: FavouriteList): Arrangement? = arrangements[list]
+
+    /** A favourite of [list] is being moved, or (null) none is any more. */
+    fun moving(list: FavouriteList?) {
+        val ended = moving
+        moving = list
+        // The order of a move that ended is kept only until the stored one shows.
+        if (ended != null && ended != list) arrangements[ended]?.takeIf { it.written }?.let(::forgetLater)
     }
 
-    fun step(places: Int) {
-        val m = moving ?: return
-        store(m.type, Favourites.moved(order, m.id, places, m.shown))
-    }
-
-    fun save() {
-        val m = moving ?: return
-        moving = null
-        favourites.moveEnded(playlistId(), m.type, m.original, order)
-    }
-
-    fun cancel() {
-        val m = moving ?: return
-        moving = null
-        store(m.type, m.original)
-    }
-
-    private fun store(type: String, target: List<Long>) {
-        order = target
-        scope.launch {
+    /** Shows [target] as [list]'s order at once, and writes it when the database lets it. With [all], every place is written. */
+    fun store(list: FavouriteList, target: List<Long>, all: Boolean = false) {
+        arrangements[list] = Arrangement(list, target)
+        scope.launch(Dispatchers.Main.immediate) {
             lock.withLock {
-                val next = order
-                if (next != stored) {
-                    favourites.setOrder(playlistId(), type, next, before = stored)
-                    stored = next
+                if (all) written.remove(list)
+                // The newest order, which can be a later step's: that step's own write then finds nothing to do.
+                val newest = arrangements[list] ?: return@withLock
+                val before = written[list].orEmpty()
+                if (newest.ids != before) {
+                    favourites.setOrder(list.playlistId, list.type, newest.ids, before)
+                    written[list] = newest.ids
+                }
+                if (arrangements[list] === newest && !newest.written) {
+                    val done = Arrangement(list, newest.ids, written = true)
+                    arrangements[list] = done
+                    forgetLater(done)
                 }
             }
         }
     }
+
+    /**
+     * Plex did not take [list]'s order [refused]: [original] goes back, unless a later move changed the order since (this
+     * app's own: Plex's answer can come after the next move started).
+     */
+    fun putBack(list: FavouriteList, refused: List<Long>, original: List<Long>) {
+        if (moving == list || arrangements[list]?.let { it.ids != refused } == true) return
+        store(list, original)
+    }
+
+    /** A screen shows the stored order as [shown] has it: [shown] is not needed any more. */
+    fun shown(shown: Arrangement) {
+        if (arrangements[shown.list] === shown && moving != shown.list) arrangements.remove(shown.list)
+    }
+
+    /**
+     * Forgets [done] after [SHOWN_WAIT_MS]: a screen then shows the stored order, whether it was read again in that
+     * order or not (another TV's order can come in, and a screen can be closed when the write ends).
+     */
+    private fun forgetLater(done: Arrangement) {
+        scope.launch(Dispatchers.Main.immediate) {
+            delay(SHOWN_WAIT_MS)
+            shown(done)
+        }
+    }
+
+    private companion object {
+        const val SHOWN_WAIT_MS = 10_000L
+    }
+}
+
+/**
+ * Moving a favourite within its list (Home's rows, Live TV's Favourites, the Movies and Series Favourites grids). Back
+ * puts the order back as it was.
+ *
+ * A move never waits for the database (the owner, 2026-12-24: while the playlist updated, a favourite on Home did not
+ * move, and OK did not keep it in a new place). An update's writes hold the database, each for as long as it takes,
+ * and a move's own writes wait behind them. So moving starts at once, each step changes the order in [orders] at once,
+ * and a list can show that order (see [arranged]) until the stored order catches up. Channels' order is Plex's: saved
+ * there when the move ends ([Favourites.moveEnded]), not at each step, and put back here through [orders] if Plex does
+ * not take it, so that it is written after the move's own writes.
+ */
+class FavouriteMover(
+    private val scope: CoroutineScope,
+    private val favourites: Favourites,
+    private val orders: MovedOrders,
+    private val playlistId: () -> Long
+) {
+    /**
+     * The favourite being moved: its list and id, the order before, and how many of them its list shows (Home's rows
+     * show the first few).
+     */
+    class Moving(val list: FavouriteList, val id: Long, val original: List<Long>, val shown: Int) {
+        val type get() = list.type
+    }
+
+    private var current by mutableStateOf<Moving?>(null)
+
+    val moving: Moving? get() = current
+
+    /** The id of the favourite of [type] being moved, if one is. */
+    fun movingId(type: String) = moving?.takeIf { it.type == type }?.id
+
+    /** The order of [type]'s favourites of the playlist in use as moved (see [MovedOrders.of]). */
+    fun arrangement(type: String): Arrangement? = orders.of(FavouriteList(playlistId(), type))
+
+    /** A list shows the stored order as [shown] has it (see [MovedOrders.shown]). */
+    fun shown(shown: Arrangement) = orders.shown(shown)
+
+    fun start(type: String, id: Long, shown: Int = Int.MAX_VALUE) = scope.launch {
+        val list = FavouriteList(playlistId(), type)
+        // An order moved just before and not written yet (the database is held): taken before the read, as its write
+        // can end during it.
+        val waiting = orders.of(list)?.takeIf { !it.written }
+        // The stored order: a read does not wait for an update's writes. A favourite added since goes after the others.
+        val stored = favourites.order(list.playlistId, type)
+        val original = waiting?.order(stored) { it } ?: stored
+        setMoving(Moving(list, id, original, shown))
+        // Every favourite gets a place of its own (those from before 1.2.0 share place 0).
+        orders.store(list, original, all = true)
+    }
+
+    fun step(places: Int) {
+        val m = moving ?: return
+        orders.store(m.list, Favourites.moved(orders.of(m.list)?.ids ?: m.original, m.id, places, m.shown))
+    }
+
+    fun save() {
+        val m = moving ?: return
+        setMoving(null)
+        val ids = orders.of(m.list)?.ids ?: m.original
+        favourites.moveEnded(m.list.playlistId, m.type, m.original, ids) { orders.putBack(m.list, ids, m.original) }
+    }
+
+    fun cancel() {
+        val m = moving ?: return
+        setMoving(null)
+        orders.store(m.list, m.original)
+    }
+
+    private fun setMoving(m: Moving?) {
+        current = m
+        orders.moving(m?.list)
+    }
+}
+
+/**
+ * [items] of [type]'s favourites in the order that [mover] has them as moved so far, for a list that shows a favourite
+ * move at once (see [FavouriteMover]); as they are when none was moved. Once that order is written and [items] come
+ * in it by themselves (the list was read again), or after [SHOWN_WAIT_MS], the stored order shows again.
+ */
+@Composable
+fun <T> arranged(mover: FavouriteMover?, type: String, items: List<T>, id: (T) -> Long): List<T> {
+    val arrangement = mover?.arrangement(type) ?: return items
+    val shown = remember(arrangement, items) { arrangement.order(items, id) }
+    if (arrangement.written && mover.movingId(type) == null) {
+        val same = shown == items
+        LaunchedEffect(arrangement, same) {
+            // (Not there yet: the list is read again after the write. MovedOrders forgets it after a while itself.)
+            if (same) mover.shown(arrangement)
+        }
+    }
+    return shown
 }
 
 /**
