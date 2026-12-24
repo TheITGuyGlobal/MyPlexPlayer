@@ -10,6 +10,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,8 +32,11 @@ class QueryPlansTest {
     private val asked: MutableList<Pair<String, List<Any?>>> = CopyOnWriteArrayList()
     private val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java)
         .allowMainThreadQueries()
-        .setQueryCallback({ sql, args -> if (sql.trimStart().startsWith("SELECT")) asked += sql to args }, Runnable::run)
+        .setQueryCallback({ sql, args -> if (reads.containsMatchIn(sql)) asked += sql to args }, Runnable::run)
         .build()
+
+    /** A query that reads: it starts with SELECT, or with WITH for one that names its parts first. */
+    private val reads = Regex("""^\s*(SELECT|WITH)\b""")
 
     @After
     fun tearDown() = db.close()
@@ -81,6 +85,17 @@ class QueryPlansTest {
     fun `a typed channel number uses the index on the number`() {
         val steps = plan(query("channel") { db.channels().byNumber(1, 101) })
         assertTrue(steps.toString(), steps.first().contains("index_channel_playlistId_number"))
+    }
+
+    @Test
+    fun `the removed servers that left rows are found in each table's index, not in all its rows`() {
+        val steps = plan(query("channel_ids") { db.playlists().deletedWithRows() })
+        // Every read of a large table is a search in its index (the least id, then the next id over the last).
+        for (table in listOf("channel", "category", "channel_epg_mapping", "movie", "series")) {
+            val ofTable = steps.filter { Regex("""(SEARCH|SCAN)( TABLE)? $table\b""").containsMatchIn(it) }
+            assertEquals(steps.toString(), 2, ofTable.size)
+            assertTrue(steps.toString(), ofTable.all { it.startsWith("SEARCH") && it.contains("INDEX") })
+        }
     }
 
     /** Table alias [name] in a plan step, as old ("TABLE favourite AS f ") and new ("SEARCH f ") SQLite write it. */

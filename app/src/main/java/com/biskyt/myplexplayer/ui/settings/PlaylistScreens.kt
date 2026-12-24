@@ -68,9 +68,10 @@ class PlaylistsViewModel(private val c: AppContainer) : ViewModel() {
         then()
     }
 
-    /** Removes [p]; [onRemoved] is told whether any source is left. */
+    /** Removes [p]; [onRemoved] is told whether any source is left. Its lists and guide go in the background. */
     fun remove(p: PlaylistEntity, onRemoved: (Boolean) -> Unit) = viewModelScope.launch {
-        c.playlists.delete(p.id)
+        c.playlists.remove(p.id)
+        c.clearPlaylistRemains()
         onRemoved(c.playlists.allIds().isNotEmpty())
     }
 

@@ -81,7 +81,11 @@ class EpgRepository(private val db: AppDatabase) {
 
     /** Removes source [playlistId]'s guide and all it holds (the server is gone, or no longer shares Live TV). */
     suspend fun removeGuide(playlistId: Long) {
-        val id = epg.providerSource(playlistId)?.id ?: return
+        removeSource(epg.providerSource(playlistId)?.id ?: return)
+    }
+
+    /** Deletes the guide [id], with its programmes and channel matches. */
+    suspend fun removeSource(id: Long) {
         db.withTransaction {
             epg.clearProgrammes(id)
             epg.deleteMappingsForSource(id)
