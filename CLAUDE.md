@@ -658,6 +658,20 @@ touch. It's written in Kotlin with Compose for TV, Media3/ExoPlayer and Room.
     Home's rows show a step at once: Live TV's Favourites and the grids are paged lists, as in MyTVPlayer. `MoveFavouritesUiTest` has its three cases on this app's
     channels, and one for Plex's refusal. Left out: its copy of favourites' pictures (`PlaylistCopy`: none here) and
     QueryPlansTest's new helpers (this app's test already checks each query's text).
+  - In 1.35.1: the shared parts of 1.66.8 (`e11c594`), 1.67.0 (`6f2dc0a`) and 1.67.1 (`81079ec`; merge `1f768f2`).
+    - A removed server goes at once (`PlaylistRepository.remove`). Its channels, categories, guide matches, films,
+      series and guide are deleted in the background in pieces (`clearRemains`, `PlaylistDao.deleteSome…`,
+      `deletedWithRows`, `EpgDao.clearSomeProgrammes`, `AppContainer.clearPlaylistRemains`), also at the app's next
+      start (`firstScreen`). The backup and the list of guides leave out what a removed server left (`HAS_PLAYLIST`,
+      `SOURCES_OF_DELETED` in Daos.kt). A server's id is never used again: Room's `autoGenerate` is AUTOINCREMENT.
+      `DeletePlaylistTest` is on FakePlex, with a second server, and `QueryPlansTest` checks `deletedWithRows`' plan.
+    - `PlaybackViewModel.flash(text, ms)`, `hasPlayed` as `internal var`, and `PlaybackEngine.renderersForTests`, as
+      MyTVPlayer has them. `testutil/SinkRenderers.kt` and `FakeTs.kt` are copied as they are. FakePlex's
+      `FileReply.Playable` serves a minute of `fakeTs`, and `FilmPlaysTest` plays a film with it.
+    - Left out: catch-up's parts (`DirectRanges.kt`, core's `TsTimes`, `PlaybackEngine.play(fileTimes, fromByte)`,
+      `byteAt`, `rangesServed`, the catch-up player), "Resume from last played" and its sync (`ChannelPlayerViewModel`
+      is not here), `PlayerViewModel.startOver()` (no catch-up's Start over here), and the episode table's delete (no
+      episode table here). 1.66.8's Search length check was here already (1.32.0).
   - 1.64.0 to 1.64.3 (the playlist's phone page) do not apply. Their changes to the shared core `net/PhoneForm.kt`
     (`PhoneField`, `PhoneInput`, `PhoneChoice`), `ui/common/PhoneEntry.kt` and the renamed `settings_phone_*` strings
     are not taken (the owner, 2026-12-22: "leave PhoneForm as it is"). So `PhoneForm.kt` here is MyTVPlayer's from

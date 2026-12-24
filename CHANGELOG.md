@@ -2,6 +2,9 @@
 
 Each version's section becomes its GitHub release notes, so it is written for the people using the app.
 
+## 1.35.1
+- A removed server goes at once, and its lists are deleted in the background.
+
 ## 1.35.0
 - A favourite on Home moves at once, also while the server updates.
 

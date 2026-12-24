@@ -320,6 +320,7 @@ class FakePlex : AutoCloseable {
             FileReply.Silent -> MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.NO_RESPONSE)
             FileReply.Unreadable -> MockResponse().setBody("not a container anyone reads")
             FileReply.Missing -> MockResponse().setResponseCode(404)
+            FileReply.Playable -> MockResponse().setBody(okio.Buffer().write(PLAYABLE))
         }
         path.startsWith("/library/metadata/") && request.method == "DELETE" -> delete(path.substringAfterLast('/'))
         path.startsWith("/library/metadata/") && path.endsWith("/prefs") && request.method == "PUT" -> {
@@ -450,9 +451,6 @@ class FakePlex : AutoCloseable {
 
     /** Refuses recording, as a server does for someone who isn't its admin. */
     @Volatile var recordingRefused = false
-
-    private fun programmeGuid(channel: String, n: Int) = "plex://episode/$channel-$n"
-    private fun showGuid(show: String) = "plex://show/${show.replace(' ', '-')}"
 
     /** A showing in the guide, as the DVR answers know it. */
     private data class Showing(
@@ -1169,10 +1167,14 @@ suspend fun AppContainer.addSyncedHomePlex(plex: FakePlex): Long = addHomePlex(p
 
 /**
  * How [FakePlex] answers a request for a file: not served ([Missing]), "OK" with no data, as from a server that no
- * longer has it ([Empty]), no answer at all, as from a disk slow to wake ([Silent]), or in a container no player reads,
- * so that the server streams it instead ([Unreadable]).
+ * longer has it ([Empty]), no answer at all, as from a disk slow to wake ([Silent]), in a container no player reads,
+ * so that the server streams it instead ([Unreadable]), or a file that plays ([Playable]: a minute of [fakeTs], with
+ * PlaybackEngine.renderersForTests set to [sinkRenderers]).
  */
-enum class FileReply { Missing, Empty, Silent, Unreadable }
+enum class FileReply { Missing, Empty, Silent, Unreadable, Playable }
+
+/** The file of [FileReply.Playable], made once. */
+private val PLAYABLE by lazy { fakeTs(60) }
 
 /**
  * An image the image service serves: [bytes], or for an image not given, not found, as on a server. An empty picture
@@ -1198,3 +1200,8 @@ private fun keysOf(items: List<JsonObject>) = items.map { (it["ratingKey"] as Js
 
 /** Those of these episodes in the season whose ratingKey is [key]. */
 private fun List<JsonObject>.inSeason(key: String) = filter { (it["parentRatingKey"] as? JsonPrimitive)?.content == key }
+
+/** A guide programme's and a show's Plex guid, as the guide gives them. */
+private fun programmeGuid(channel: String, n: Int) = "plex://episode/$channel-$n"
+
+private fun showGuid(show: String) = "plex://show/${show.replace(' ', '-')}"

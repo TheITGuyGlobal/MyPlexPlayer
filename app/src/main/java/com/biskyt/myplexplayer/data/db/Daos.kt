@@ -10,6 +10,16 @@ import androidx.room.Upsert
 import androidx.sqlite.db.SupportSQLiteQuery
 import kotlinx.coroutines.flow.Flow
 
+/** The server `:pid` is removed (see PlaylistDao's pieces). */
+private const val GONE = "NOT EXISTS (SELECT 1 FROM playlist WHERE id = :pid)"
+
+/** The row's server is there: not a row that a removed server left (see PlaylistRepository.clearRemains). */
+private const val HAS_PLAYLIST = "playlistId IN (SELECT id FROM playlist)"
+
+/** The own guides of servers that are removed (see PlaylistRepository.clearRemains). */
+private const val SOURCES_OF_DELETED =
+    "SELECT id FROM epg_source WHERE playlistId IS NOT NULL AND playlistId NOT IN (SELECT id FROM playlist)"
+
 /** The most `IN (…)` arguments passed in one query (Android before 12 allows 999): longer lists go in chunks. */
 const val MAX_SQL_ARGS = 900
 
@@ -82,33 +92,76 @@ interface PlaylistDao {
     )
     suspend fun moveChannelLogos(pid: Long, old: String, new: String)
 
-    // Rows belonging to a playlist, removed together when it is deleted.
-    @Query("DELETE FROM category WHERE playlistId = :pid")
-    suspend fun deleteCategories(pid: Long)
-
-    @Query("DELETE FROM channel WHERE playlistId = :pid")
-    suspend fun deleteChannels(pid: Long)
-
+    // Rows belonging to a server, removed together when it is removed (see PlaylistRepository.remove).
     @Query("DELETE FROM favourite WHERE playlistId = :pid")
     suspend fun deleteFavourites(pid: Long)
 
     @Query("DELETE FROM recent WHERE playlistId = :pid")
     suspend fun deleteRecents(pid: Long)
 
-    @Query("DELETE FROM channel_epg_mapping WHERE playlistId = :pid")
-    suspend fun deleteMappings(pid: Long)
-
-    @Query("DELETE FROM movie WHERE playlistId = :pid")
-    suspend fun deleteMovies(pid: Long)
-
-    @Query("DELETE FROM series WHERE playlistId = :pid")
-    suspend fun deleteSeries(pid: Long)
-
     @Query("DELETE FROM watch_progress WHERE playlistId = :pid")
     suspend fun deleteProgress(pid: Long)
 
     @Query("DELETE FROM vod_favourite WHERE playlistId = :pid")
     suspend fun deleteVodFavourites(pid: Long)
+
+    /*
+     * What a removed server left (see PlaylistRepository.clearRemains). Its large tables are deleted in pieces of
+     * [n] rows, each a write of its own, so that the app's other writes get their turn between them. Each returns
+     * how many rows it deleted. Each deletes only while the server is not there ([GONE]): a backup restored meanwhile
+     * can bring a server back with the same id, and its new rows must stay.
+     */
+
+    @Query("DELETE FROM channel WHERE rowid IN (SELECT rowid FROM channel WHERE playlistId = :pid AND $GONE LIMIT :n)")
+    suspend fun deleteSomeChannels(pid: Long, n: Int): Int
+
+    @Query("DELETE FROM category WHERE rowid IN (SELECT rowid FROM category WHERE playlistId = :pid AND $GONE LIMIT :n)")
+    suspend fun deleteSomeCategories(pid: Long, n: Int): Int
+
+    @Query(
+        "DELETE FROM channel_epg_mapping WHERE rowid IN (SELECT rowid FROM channel_epg_mapping WHERE playlistId = :pid AND $GONE LIMIT :n)"
+    )
+    suspend fun deleteSomeMappings(pid: Long, n: Int): Int
+
+    @Query("DELETE FROM movie WHERE rowid IN (SELECT rowid FROM movie WHERE playlistId = :pid AND $GONE LIMIT :n)")
+    suspend fun deleteSomeMovies(pid: Long, n: Int): Int
+
+    @Query("DELETE FROM series WHERE rowid IN (SELECT rowid FROM series WHERE playlistId = :pid AND $GONE LIMIT :n)")
+    suspend fun deleteSomeSeries(pid: Long, n: Int): Int
+
+    /**
+     * The ids of the servers that have rows in a large table but no server any more: a server removed, whose rows
+     * are not all deleted yet. Each table's ids are read from its index one id at a time (the next id over the last),
+     * not from all its rows: a few steps for each table, whatever its size.
+     */
+    @Query(
+        """
+        WITH RECURSIVE
+          channel_ids(id) AS (
+            SELECT min(playlistId) FROM channel
+            UNION ALL SELECT (SELECT min(playlistId) FROM channel WHERE playlistId > channel_ids.id) FROM channel_ids WHERE id IS NOT NULL
+          ),
+          category_ids(id) AS (
+            SELECT min(playlistId) FROM category
+            UNION ALL SELECT (SELECT min(playlistId) FROM category WHERE playlistId > category_ids.id) FROM category_ids WHERE id IS NOT NULL
+          ),
+          channel_epg_mapping_ids(id) AS (
+            SELECT min(playlistId) FROM channel_epg_mapping
+            UNION ALL SELECT (SELECT min(playlistId) FROM channel_epg_mapping WHERE playlistId > channel_epg_mapping_ids.id) FROM channel_epg_mapping_ids WHERE id IS NOT NULL
+          ),
+          movie_ids(id) AS (
+            SELECT min(playlistId) FROM movie
+            UNION ALL SELECT (SELECT min(playlistId) FROM movie WHERE playlistId > movie_ids.id) FROM movie_ids WHERE id IS NOT NULL
+          ),
+          series_ids(id) AS (
+            SELECT min(playlistId) FROM series
+            UNION ALL SELECT (SELECT min(playlistId) FROM series WHERE playlistId > series_ids.id) FROM series_ids WHERE id IS NOT NULL
+          )
+        SELECT id FROM (SELECT id FROM channel_ids UNION SELECT id FROM category_ids UNION SELECT id FROM channel_epg_mapping_ids UNION SELECT id FROM movie_ids UNION SELECT id FROM series_ids)
+        WHERE id IS NOT NULL AND id NOT IN (SELECT id FROM playlist)
+        """
+    )
+    suspend fun deletedWithRows(): List<Long>
 }
 
 @Dao
@@ -358,7 +411,8 @@ data class ChannelProgramme(
 
 @Dao
 interface EpgDao {
-    @Query("SELECT * FROM epg_source ORDER BY id")
+    // (Not the own guide of a removed server, which is still there while its rows are deleted.)
+    @Query("SELECT * FROM epg_source WHERE id NOT IN ($SOURCES_OF_DELETED) ORDER BY id")
     fun observeSources(): Flow<List<EpgSourceEntity>>
 
     @Query("UPDATE epg_source SET lastError = :error WHERE id = :id")
@@ -382,6 +436,23 @@ interface EpgDao {
 
     @Query("DELETE FROM programme WHERE sourceId = :sourceId")
     suspend fun clearProgrammes(sourceId: Long)
+
+    /**
+     * A piece ([n] rows) of the programmes of a removed server's own guide, which goes in the background. Returns how
+     * many it deleted. None when the guide's server is there (see PlaylistDao's pieces).
+     */
+    @Query(
+        """
+        DELETE FROM programme WHERE rowid IN (
+            SELECT rowid FROM programme WHERE sourceId = :sourceId AND sourceId IN ($SOURCES_OF_DELETED) LIMIT :n
+        )
+        """
+    )
+    suspend fun clearSomeProgrammes(sourceId: Long, n: Int): Int
+
+    /** The own guides of servers that are removed (see PlaylistRepository.clearRemains). */
+    @Query(SOURCES_OF_DELETED)
+    suspend fun sourcesOfDeleted(): List<Long>
 
     @Query("DELETE FROM programme WHERE sourceId = :sourceId AND stamp != :stamp")
     suspend fun deleteOlderProgrammes(sourceId: Long, stamp: Long)
@@ -695,11 +766,12 @@ interface VodDao {
 /** Everything a backup holds (see BackupRepository), read and replaced as a whole. */
 @Dao
 interface BackupDao {
-    @Query("SELECT * FROM category")
+    // What a removed server left is not in a backup (its rows are deleted in the background): [HAS_PLAYLIST].
+    @Query("SELECT * FROM category WHERE $HAS_PLAYLIST")
     suspend fun categories(): List<CategoryEntity>
 
     /** Only channels the user hid or moved: the next sync keeps these choices and fills in the rest. */
-    @Query("SELECT * FROM channel WHERE hidden = 1 OR sortOrder IS NOT NULL")
+    @Query("SELECT * FROM channel WHERE (hidden = 1 OR sortOrder IS NOT NULL) AND $HAS_PLAYLIST")
     suspend fun channelChoices(): List<ChannelEntity>
 
     @Query("SELECT * FROM favourite")

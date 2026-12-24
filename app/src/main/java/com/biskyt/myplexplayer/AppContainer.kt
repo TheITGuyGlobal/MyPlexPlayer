@@ -3,6 +3,7 @@ package com.biskyt.myplexplayer
 import android.app.Application
 import android.content.Context
 import android.content.res.Configuration
+import android.database.SQLException
 import android.net.Uri
 import android.os.LocaleList
 import android.util.Log
@@ -45,6 +46,7 @@ import com.biskyt.myplexplayer.data.SettingsRepository
 import com.biskyt.myplexplayer.data.SimilarRepository
 import com.biskyt.myplexplayer.data.SyncManager
 import com.biskyt.myplexplayer.data.TmdbRepository
+import com.biskyt.myplexplayer.data.UpdatePriority
 import com.biskyt.myplexplayer.data.VodRepository
 import com.biskyt.myplexplayer.data.VpnMonitor
 import com.biskyt.myplexplayer.data.db.AppDatabase
@@ -57,6 +59,7 @@ import com.biskyt.myplexplayer.ui.common.MovedOrders
 import com.biskyt.myplexplayer.ui.common.UpdateStatus
 import com.biskyt.myplexplayer.ui.home.LauncherScreen
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -70,6 +73,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 
@@ -126,6 +130,21 @@ class AppContainer(context: Context, launcherWriter: LauncherWriter = TvLauncher
 
     /** The orders of favourites as moved and not yet stored, for every screen (see MovedOrders). */
     val movedOrders = MovedOrders(appScope, favourites)
+
+    /**
+     * Deletes what removed servers left, in the background and at an update's priority (see
+     * PlaylistRepository.clearRemains): after a server is removed, and as the app starts. What a failure leaves is not
+     * seen in the app, and the next start tries again.
+     */
+    fun clearPlaylistRemains() = appScope.launch(Dispatchers.IO + UpdatePriority) {
+        try {
+            playlists.clearRemains()
+        } catch (e: SQLException) {
+            Log.w("Servers", "Couldn't delete what a removed server left", e)
+        } catch (e: IOException) {
+            Log.w("Servers", "Couldn't delete what a removed server left", e)
+        }
+    }
     val recordings = Recordings(appScope, playlists, plex, notices)
     val search = SearchRepository(db)
 

@@ -180,8 +180,8 @@ abstract class PlaybackViewModel(protected val c: AppContainer, private val appC
     private var playedMs = 0L
     private var playingSince = 0L
 
-    /** Whether the stream has played at all yet. */
-    private var hasPlayed = false
+    /** Whether the stream has played at all yet. (A test's stream never plays, so a test can set it.) */
+    internal var hasPlayed = false
 
     /** Live TV zaps with up/down and has a guide; on-demand video doesn't. */
     protected abstract val isLive: Boolean
@@ -765,11 +765,11 @@ abstract class PlaybackViewModel(protected val c: AppContainer, private val appC
     }
 
     /** Shows [text] over the video for a moment. */
-    fun flash(text: String) {
+    fun flash(text: String, ms: Long = FLASH_MS) {
         message = text
         messageJob?.cancel()
         messageJob = viewModelScope.launch {
-            delay(1_500)
+            delay(ms)
             message = null
         }
     }
@@ -793,6 +793,9 @@ abstract class PlaybackViewModel(protected val c: AppContainer, private val appC
     }
 
     private companion object {
+        /** How long a short message shows. */
+        const val FLASH_MS = 1_500L
+
         /** How long a track change is given to take effect before saying how it went. */
         const val TRACK_CHECK_MS = 1_500L
         const val MAX_RETRIES = 3

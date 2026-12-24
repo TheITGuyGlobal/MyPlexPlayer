@@ -13,6 +13,9 @@ import com.biskyt.myplexplayer.data.db.PlaylistEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.yield
 
 /**
  * How many days ahead the TV guide goes: as far as Plex's own guide. MyPlexPlayer's own (MyTVPlayer's guide goes
@@ -58,22 +61,58 @@ class PlaylistRepository(
         }
     }
 
+    /** Deletes a server and all its data, and waits for it: [remove], then [clearRemains]. */
     suspend fun delete(id: Long) {
+        remove(id)
+        clearRemains()
+    }
+
+    /**
+     * Takes a server out of the app, at once (MyTVPlayer 1.67.1: its page said "Please wait" for a long time, while one
+     * write deleted every channel, film, series and programme). Only the server itself and what the user made in it go
+     * here, which are small. The rest goes in the background ([clearRemains]): the screens read it only with its
+     * server, and a backup and the list of guides leave it out (HAS_PLAYLIST and SOURCES_OF_DELETED in Daos.kt).
+     */
+    suspend fun remove(id: Long) {
         db.withTransaction {
-            playlists.deleteChannels(id)
-            playlists.deleteCategories(id)
             playlists.deleteFavourites(id)
             playlists.deleteRecents(id)
-            playlists.deleteMappings(id)
-            playlists.deleteMovies(id)
-            playlists.deleteSeries(id)
             playlists.deleteProgress(id)
             playlists.deleteVodFavourites(id)
             playlists.delete(id)
         }
-        epg.removeGuide(id)
         val next = playlists.all().firstOrNull()?.id ?: 0
         if (settings.current().activePlaylistId == id) settings.update { it.copy(activePlaylistId = next) }
+    }
+
+    /** One at a time: a removal and the app's start can both ask. */
+    private val clearing = Mutex()
+
+    /**
+     * Deletes what removed servers left: their channels, categories, guide matches, films and series, then their own
+     * guides. The large tables go in pieces ([PIECE] rows), so that the app's other writes are not held up for long.
+     * The app's start asks too: when the app closed before the end, or a sync wrote rows after its server went, the
+     * rest goes then. A server's id is never used again (Room's `autoGenerate` is SQLite's AUTOINCREMENT), so a new
+     * server cannot get these rows. With nothing left, it is one small read.
+     */
+    suspend fun clearRemains() = clearing.withLock {
+        for (id in playlists.deletedWithRows()) {
+            inPieces { playlists.deleteSomeChannels(id, it) }
+            inPieces { playlists.deleteSomeMappings(id, it) }
+            inPieces { playlists.deleteSomeMovies(id, it) }
+            inPieces { playlists.deleteSomeSeries(id, it) }
+            inPieces { playlists.deleteSomeCategories(id, it) }
+        }
+        for (source in db.epg().sourcesOfDeleted()) {
+            // Before the guide itself goes in one write (see EpgRepository.removeSource), which is then short.
+            inPieces { db.epg().clearSomeProgrammes(source, it) }
+            // (Not a guide that a restored backup brought back with its server meanwhile.)
+            if (source in db.epg().sourcesOfDeleted()) epg.removeSource(source)
+        }
+    }
+
+    private suspend inline fun inPieces(delete: (Int) -> Int) {
+        while (delete(PIECE) == PIECE) yield()
     }
 
     /**
@@ -182,6 +221,12 @@ class PlaylistRepository(
 
     companion object {
         private const val BATCH = 500
+
+        /**
+         * How many rows of a removed server one write deletes (see [clearRemains]). A larger piece holds the app's other
+         * writes for longer. A smaller one tells the lists on screen more often that a table changed.
+         */
+        private const val PIECE = 5_000
 
         /** A server's answers that mean it won't give this user Live TV (as a friend's shared server does). */
         private val HTTP_REFUSED = 400..499

@@ -24,6 +24,7 @@ import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.Renderer
+import androidx.media3.exoplayer.RenderersFactory
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioCapabilities
 import androidx.media3.exoplayer.audio.AudioRendererEventListener
@@ -128,7 +129,7 @@ class PlaybackEngine(private val context: Context, private val settings: Setting
         .setReadTimeoutMs(READ_TIMEOUT_MS.toInt())
         .setTransferListener(downloadRate)
 
-    val player: ExoPlayer = ExoPlayer.Builder(context, renderersFactory())
+    val player: ExoPlayer = ExoPlayer.Builder(context, renderersForTests ?: renderersFactory())
         .setTrackSelector(AudioTrackSelector(context))
         .setLoadControl(loadControl(settings.bufferSize))
         .setMediaSourceFactory(
@@ -553,6 +554,12 @@ class PlaybackEngine(private val context: Context, private val settings: Setting
         internal fun started(at: Long) {
             startedAt = at
         }
+
+        /**
+         * A test's renderers, in place of the device's decoders: a JVM test has none, so its streams never play. With
+         * renderers that only take the samples, a test's stream plays, and catch-up's skips can be tested.
+         */
+        @Volatile internal var renderersForTests: RenderersFactory? = null
 
         /** When the last stream started, for a test to put back. */
         internal val startedAtForTests: Long get() = startedAt
