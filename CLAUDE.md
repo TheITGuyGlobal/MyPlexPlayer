@@ -627,6 +627,11 @@ touch. It's written in Kotlin with Compose for TV, Media3/ExoPlayer and Room.
     "Mark season as unwatched" (`SeriesPanel.SeasonOptions`). Here the mark is Plex's: one `/:/scrobble` or `/:/unscrobble` of
     the season's own key (`SeasonInfo.key`, from each episode's `parentRatingKey`), then the series' state comes back.
     A season with no key has no options. Left out: its `markEpisodesWatched` and `forgetEpisodes` (local rows only), and its Xtream category parts.
+  - In 1.31.1: from 1.64.5 (merge `2c2cddb`), only the favourite channels' `CROSS JOIN` from the favourites
+    (`CHANNEL_FAVOURITES` in Daos.kt): SQLite 3.53 read every channel first, Robolectric's 3.32 did not. `QueryPlansTest`
+    checks the query's form and its plan, and that `byNumber` uses the index on the number. Left out: `+hidden` in
+    `byNumber` (its plan is right here), the catch-up lists and `searchProgrammes` (each Plex channel has its own guide
+    key, so each programme is read once), and 1.64.6's guide writes (owner's choice, 2026-12-23).
   - 1.64.0 to 1.64.3 (the playlist's phone page) do not apply. Their changes to the shared core `net/PhoneForm.kt`
     (`PhoneField`, `PhoneInput`, `PhoneChoice`), `ui/common/PhoneEntry.kt` and the renamed `settings_phone_*` strings
     are not taken (the owner, 2026-12-22: "leave PhoneForm as it is"). So `PhoneForm.kt` here is MyTVPlayer's from
