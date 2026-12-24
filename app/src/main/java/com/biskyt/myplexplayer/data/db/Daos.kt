@@ -152,8 +152,10 @@ interface CategoryDao {
 }
 
 // The favourite channels of :pid (c the channel, f the favourite), and their order: the user's, else channel numbers.
+// From the favourites (a few rows), in this order (CROSS JOIN, as MyTVPlayer 1.64.5): newer SQLite (3.53) otherwise
+// reads each of the server's channels to look for its favourite.
 private const val CHANNEL_FAVOURITES =
-    "FROM channel c JOIN favourite f ON f.playlistId = c.playlistId AND f.streamId = c.streamId WHERE c.playlistId = :pid"
+    "FROM favourite f CROSS JOIN channel c ON c.playlistId = f.playlistId AND c.streamId = f.streamId WHERE f.playlistId = :pid"
 private const val CHANNEL_FAVOURITE_ORDER = "ORDER BY f.position, c.position, c.name"
 
 /** A channel number starting with the typed digits (channels without a number are stored as 0 and never match). */

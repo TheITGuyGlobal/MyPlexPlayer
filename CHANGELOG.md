@@ -2,6 +2,9 @@
 
 Each version's section becomes its GitHub release notes, so it is written for the people using the app.
 
+## 1.31.1
+- Favourite channels load faster on newer devices.
+
 ## 1.31.0
 - Hold OK on a season's button to mark the whole season watched or unwatched.
 
