@@ -272,4 +272,8 @@
     <string name="settings_server_test_none">plex.tv gives no address for this server.</string>
     <string name="settings_match_frame_rate">Match frame rate</string>
     <string name="settings_match_frame_rate_help">Changes the screen\'s refresh rate to fit the video. The screen can go black for a moment when the rate changes.</string>
+    <!-- Settings, Misc: which app plays YouTube trailers. "System" is the device's own choice of app. -->
+    <string name="settings_trailer_app">Play trailers with</string>
+    <string name="settings_trailer_app_help">YouTube trailers open in this app. SmartTube plays them outside your YouTube history.</string>
+    <string name="settings_trailer_app_system">System</string>
 </resources>

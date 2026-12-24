@@ -47,6 +47,7 @@ import com.biskyt.myplexplayer.core.ui.BackdropLevel
 import com.biskyt.myplexplayer.data.BufferSize
 import com.biskyt.myplexplayer.data.LayoutMode
 import com.biskyt.myplexplayer.data.Settings
+import com.biskyt.myplexplayer.data.TrailerApp
 import com.biskyt.myplexplayer.data.accentName
 import com.biskyt.myplexplayer.launcher.TvLauncher
 import com.biskyt.myplexplayer.player.Ac3Encoder
@@ -322,7 +323,27 @@ fun MiscSettingsScreen() {
         if (homeRows) item { LauncherRow(rememberFirstFocus(once = true)) }
         item { VpnWarningRows(if (homeRows) Modifier else rememberFirstFocus(once = true)) }
         item { LayoutRow() }
+        item { TrailerAppRow() }
     }
+}
+
+/** The app that plays YouTube trailers (MyTVPlayer 1.66.0, the owner, 2026-12-23). The apps' names are their own, in every language. */
+@Composable
+private fun TrailerAppRow() {
+    val vm = appViewModel { SettingsViewModel(it) }
+    val s = vm.settings.collectAsState().value ?: return
+    val label = when (s.trailerApp) {
+        TrailerApp.SYSTEM -> stringResource(R.string.settings_trailer_app_system)
+        TrailerApp.YOUTUBE -> "YouTube"
+        TrailerApp.SMARTTUBE -> "SmartTube"
+        TrailerApp.SMARTTUBE_BETA -> "SmartTube beta"
+    }
+    CycleSettingRow(
+        stringResource(R.string.settings_trailer_app),
+        stringResource(R.string.settings_trailer_app_help),
+        label,
+        { d -> vm.update { it.copy(trailerApp = TrailerApp.entries.cycle(it.trailerApp, d)) } }
+    )
 }
 
 /**

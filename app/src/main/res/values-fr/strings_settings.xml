@@ -218,4 +218,7 @@
     <string name="settings_server_test_none">plex.tv ne donne aucune adresse pour ce serveur.</string>
     <string name="settings_match_frame_rate">Adapter la fréquence d\'images</string>
     <string name="settings_match_frame_rate_help">Change la fréquence de rafraîchissement de l\'écran selon la vidéo. L\'écran peut devenir noir un instant lors du changement.</string>
+    <string name="settings_trailer_app">Lire les bandes-annonces avec</string>
+    <string name="settings_trailer_app_help">Les bandes-annonces YouTube s’ouvrent dans cette appli. SmartTube les lit hors de votre historique YouTube.</string>
+    <string name="settings_trailer_app_system">Système</string>
 </resources>

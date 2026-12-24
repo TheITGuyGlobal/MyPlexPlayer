@@ -43,8 +43,8 @@ fun LinkPanel(title: String, url: String, note: String? = null, onDismiss: () ->
 }
 
 /** Opens [url] in a browser on this device; what went wrong, for the user, if it couldn't. */
-fun openLink(context: Context, url: String): String? = try {
-    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+fun openLink(context: Context, url: String, start: (Intent) -> Unit = context::startActivity): String? = try {
+    start(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     null
 } catch (_: ActivityNotFoundException) {
     appString(R.string.common_link_no_browser)

@@ -646,6 +646,10 @@ touch. It's written in Kotlin with Compose for TV, Media3/ExoPlayer and Room.
     `ScrollBarTest` as MyTVPlayer has them). Left out: its database version 21 indexes and `sortedCards` (for 200,000
     films; a Plex library has thousands, and this app's Title and Year orders sort in SQL already) and its "default"
     order's name (here Newest stays).
+  - In 1.34.0: 1.66.0 (`814f28d`; merge `ee2ddff`), "Play trailers with" in Settings › Misc (`TrailerApp`, key
+    `trailer_app`, kept by a restore). `ui/common/TrailerApps.kt` and `TrailerAppsTest` are as MyTVPlayer has them,
+    and `rememberTrailerOpener` reads the setting before the press. Only TMDB's YouTube trailers go to the app chosen:
+    a server's own trailers play in this app.
   - 1.64.0 to 1.64.3 (the playlist's phone page) do not apply. Their changes to the shared core `net/PhoneForm.kt`
     (`PhoneField`, `PhoneInput`, `PhoneChoice`), `ui/common/PhoneEntry.kt` and the renamed `settings_phone_*` strings
     are not taken (the owner, 2026-12-22: "leave PhoneForm as it is"). So `PhoneForm.kt` here is MyTVPlayer's from

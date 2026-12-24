@@ -218,4 +218,7 @@
     <string name="settings_server_test_none">plex.tv no da ninguna dirección para este servidor.</string>
     <string name="settings_match_frame_rate">Ajustar la frecuencia de imagen</string>
     <string name="settings_match_frame_rate_help">Cambia la frecuencia de actualización de la pantalla según el vídeo. La pantalla puede quedarse en negro un momento con el cambio.</string>
+    <string name="settings_trailer_app">Reproducir tráileres con</string>
+    <string name="settings_trailer_app_help">Los tráileres de YouTube se abren en esta app. SmartTube los reproduce fuera de tu historial de YouTube.</string>
+    <string name="settings_trailer_app_system">Sistema</string>
 </resources>

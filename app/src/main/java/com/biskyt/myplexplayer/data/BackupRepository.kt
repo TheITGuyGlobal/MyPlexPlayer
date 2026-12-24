@@ -157,10 +157,16 @@ class BackupRepository(
         }
         val active = backup.settings.activePlaylistId.takeIf { it in ids } ?: playlists.firstOrNull()?.id ?: 0
         // Whether this TV shows its cards on its home screen stays (a phone has none, and it is off unless turned on here),
-        // and so do this device's layout (a backup from a TV must not give a phone the TV's layout) and whether it is
-        // full screen.
+        // and so do this device's layout (a backup from a TV must not give a phone the TV's layout), whether it is full
+        // screen, and the app that plays trailers here (another device has other apps).
         settings.update {
-            backup.settings.copy(activePlaylistId = active, launcherRows = it.launcherRows, layout = it.layout, fullScreen = it.fullScreen)
+            backup.settings.copy(
+                activePlaylistId = active,
+                launcherRows = it.launcherRows,
+                layout = it.layout,
+                fullScreen = it.fullScreen,
+                trailerApp = it.trailerApp
+            )
         }
         // This device's own sign-in stays: plex.tv lists a token under the device that made it.
         if (settings.plexToken() == null) backup.plexToken?.let { settings.setPlexToken(it) }

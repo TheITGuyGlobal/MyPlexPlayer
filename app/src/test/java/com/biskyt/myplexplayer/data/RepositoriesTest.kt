@@ -265,7 +265,7 @@ class RepositoriesTest {
         assertEquals(listOf(id), playlists.allIds())
 
         playlists.delete(id)
-        settings.update { Settings(layout = LayoutMode.TOUCH) }
+        settings.update { Settings(layout = LayoutMode.TOUCH, trailerApp = TrailerApp.SMARTTUBE_BETA) }
         assertTrue(import(file))
 
         assertEquals(id, settings.current().activePlaylistId)
@@ -275,6 +275,8 @@ class RepositoriesTest {
         assertEquals(LayoutMode.TOUCH, settings.current().layout)
         // And whether it is full screen (a phone's own choice).
         assertFalse(settings.current().fullScreen)
+        // The app that plays trailers here stays too: another device has other apps.
+        assertEquals(TrailerApp.SMARTTUBE_BETA, settings.current().trailerApp)
         assertEquals(FakePlex.SERVER_TOKEN, playlists.get(id)!!.password)
         assertTrue(playlists.get(id)!!.isStale())
         assertFalse(db.categories().all(id, CAT_MOVIE).single { it.categoryId == "1" }.included)
