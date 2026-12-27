@@ -74,4 +74,11 @@ waitFor steady
 for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
     "$adb" shell settings put global "$scale" 0
 done
+# The image's own Live Channels app can crash soon after the boot (seen on Android TV 7.1: a NullPointerException in its
+# recommendations). Its "Application Error" window then keeps the focus from the app under test. The tests do not use
+# that app, so it is turned off, and a window that it left already is closed.
+if [[ "$("$adb" shell pm path com.android.tv 2> /dev/null)" == *package:* ]]; then
+    "$adb" shell pm disable-user --user 0 com.android.tv
+    "$adb" shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS > /dev/null
+fi
 echo "Emulator ready: Android $("$adb" shell getprop ro.build.version.release | tr -d '\r') ($target, $arch)."
