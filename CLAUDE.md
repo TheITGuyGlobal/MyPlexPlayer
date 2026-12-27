@@ -888,6 +888,9 @@ See also:
   - **Waits:** go through `waitAdvancingClock(stepMs)` in `testutil/UiWait.kt`, because the main looper is paused. Use step 0 to run due work, and a step greater than 0 when delayed work (debounces, timeouts) must happen.
   - **Settings start from defaults:** the settings DataStore is process-wide, so `TestApp` and `PlainApp` reset it when
     each test ends. A test sets only what differs from the defaults (in its `setUp`).
+  - **Pictures do not pass from test to test:** `TestApp.onTerminate` resets Coil's process-wide loader last (as
+    MyTVPlayer does). Its cache keeps a picture by the server's address and port, and a later FakePlex can get the port
+    of an earlier one.
   - **A panel is its own window:** `SidePanel` dialogs are separate windows. Send keys to the right root (`onAllNodes(isRoot())`).
   - **Thread dumps on timeout:** `otherThreads()` in UiWait.kt dumps the other threads when a wait times out.
   - **Images on two threads at once abort the test JVM** (exit 134, "JniConstants … Class not found: java/nio/…"):
