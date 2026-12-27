@@ -16,8 +16,8 @@ android {
         applicationId = "com.biskyt.myplexplayer"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = 36
-        versionCode = 143
-        versionName = "1.35.2"
+        versionCode = 144
+        versionName = "1.36.0"
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
         // TV boxes and phones are ARM. The emulator runs on CI (x86 or x86_64) ask for their ABI too:
         // -PemulatorAbi=x86_64. This is for every build type, because the benchmark builds (benchmarkRelease and

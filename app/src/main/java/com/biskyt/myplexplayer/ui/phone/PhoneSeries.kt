@@ -51,14 +51,17 @@ import com.biskyt.myplexplayer.ui.player.episodeName
 import com.biskyt.myplexplayer.ui.theme.LocalAccent
 import com.biskyt.myplexplayer.ui.theme.Palette
 import com.biskyt.myplexplayer.ui.vod.DeleteSeriesQuestion
+import com.biskyt.myplexplayer.ui.vod.SeasonCounts
 import com.biskyt.myplexplayer.ui.vod.SeriesDetailsViewModel
+import com.biskyt.myplexplayer.ui.vod.ShowCounts
+import com.biskyt.myplexplayer.ui.vod.UnwatchedBadge
 import com.biskyt.myplexplayer.ui.vod.continueText
 import com.biskyt.myplexplayer.ui.vod.episodeLength
 import com.biskyt.myplexplayer.ui.vod.nextEpisodeLine
 import com.biskyt.myplexplayer.ui.vod.partWatched
 import com.biskyt.myplexplayer.ui.vod.seasonName
 import com.biskyt.myplexplayer.ui.vod.seriesFacts
-import com.biskyt.myplexplayer.ui.vod.seriesStatusLine
+import com.biskyt.myplexplayer.ui.vod.showUnwatched
 import com.biskyt.myplexplayer.ui.vod.trailerButton
 
 // The series page on a phone or an unfolded foldable (the owner, 2026-11-25): the film page's header (PhoneFilm.kt),
@@ -90,12 +93,14 @@ fun PhoneSeriesPage(
     PhoneDetailLayout(
         Tab.SERIES,
         left = {
-            PhoneDetailHeader(vm.art, current?.posterUrl ?: show.coverUrl ?: info?.posterUrl, show.title) {
-                val facts = seriesFacts(show, d, vm.status, season)
+            PhoneDetailHeader(vm.art, current?.posterUrl ?: show.coverUrl ?: info?.posterUrl, show.title, overPoster = {
+                UnwatchedBadge(showUnwatched(show, vm.unwatched.collectAsState().value))
+            }) {
+                val facts = seriesFacts(show, d)
                 if (facts.isNotEmpty()) PhoneFacts(facts)
                 PhoneBadges(info?.contentRating, info?.scores.orEmpty())
-                // Discover's (or TMDB's) word on the whole show: whether it goes on, and when the next episode is shown.
-                seriesStatusLine(vm.status, seasons = false)?.let { PhoneSmallText(it, maxLines = 2) }
+                // The whole show: whether it goes on, its seasons and episodes, and when the next episode is shown.
+                ShowCounts(vm.status, d, Modifier.padding(vertical = 2.dp), stacked = true)
                 nextEpisodeLine(vm.status)?.let { PhoneSmallText(it, maxLines = 2) }
             }
             SeriesButtons(vm, next, progress, play)
@@ -161,13 +166,20 @@ private fun EpisodesPane(
         d == null -> PhoneSmallText(stringResource(R.string.vod_loading_episodes), Modifier.padding(horizontal = PhoneGutter))
         d.episodes.isEmpty() -> NoEpisodes(vm)
         else -> {
+            val unwatched by vm.unwatched.collectAsState()
             if (d.seasons.isNotEmpty()) {
                 PhoneChipRow(d.seasons, { it.number == season }, { it.number }) { s, chosen ->
-                    PhoneChoiceChip(seasonName(s.number, s.name), chosen, onLongClick = s.key?.let { { vm.openSeasonOptions(s.number) } }) {
+                    PhoneChoiceChip(
+                        seasonName(s.number, s.name),
+                        chosen,
+                        onLongClick = s.key?.let { { vm.openSeasonOptions(s.number) } },
+                        unwatched = unwatched?.seasons?.get(s.number) ?: 0
+                    ) {
                         vm.season = s.number
                     }
                 }
             }
+            SeasonCounts(vm.tmdb, d, season, Modifier.padding(horizontal = PhoneGutter))
             val shown = remember(d, season) { d.episodes.filter { season == null || it.season == season } }
             // A column, not a lazy list: the page scrolls as a whole, and a season has tens of episodes at most.
             Column {

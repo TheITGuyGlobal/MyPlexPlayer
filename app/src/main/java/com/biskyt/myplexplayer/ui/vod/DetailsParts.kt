@@ -91,6 +91,8 @@ fun SeasonPill(
     modifier: Modifier = Modifier,
     /** Holding OK or Menu on it: the season's options. */
     onLongClick: (() -> Unit)? = null,
+    /** How many of its episodes are not watched, shown after its name ([UnwatchedDot]). */
+    unwatched: Int = 0,
     onClick: () -> Unit
 ) {
     val accent = LocalAccent.current
@@ -106,13 +108,15 @@ fun SeasonPill(
         fill = true,
         contentColor = fg
     ) {
-        Text(
-            name,
-            style = if (current) PillStrong.current else PillText.current,
-            color = cardColor(fg),
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 14.bd, vertical = 6.bd)
-        )
+        // The count is near the button's right edge, away from the name: it is not part of the season's number.
+        Row(
+            Modifier.padding(start = 14.bd, end = if (unwatched > 0) 6.bd else 14.bd, top = 6.bd, bottom = 6.bd),
+            horizontalArrangement = Arrangement.spacedBy(12.bd),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(name, style = if (current) PillStrong.current else PillText.current, color = cardColor(fg), maxLines = 1)
+            UnwatchedDot(unwatched, cardColor(fg))
+        }
     }
 }
 

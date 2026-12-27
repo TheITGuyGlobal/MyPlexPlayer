@@ -179,11 +179,6 @@
     <string name="vod_status_pilot">Pilot</string>
     <!-- A continuing series' next episode. %1$s: its date, and its code where known, e.g. "4 Dec 2026 · S2E9". -->
     <string name="vod_next_episode">Next episode: %1$s</string>
-    <!-- The whole show's season count, then how many of them are on the server. %1$s: the count, e.g. "6 series"; %2$d: the number on the server. -->
-    <plurals name="vod_seasons_available">
-        <item quantity="one">%1$s (%2$d available)</item>
-        <item quantity="other">%1$s (%2$d available)</item>
-    </plurals>
     <!-- More…: every trailer of a title, the server's own first, then TMDB's (with a key); its help (a film's only) under it. -->
     <string name="vod_other_trailers">Other trailers</string>
     <string name="vod_other_trailers_help">Every trailer and teaser of this title</string>
@@ -191,4 +186,24 @@
     <string name="vod_teaser">Teaser</string>
     <!-- A TMDB title's page: TMDB could not give the season's episodes; Try again under it. -->
     <string name="vod_tmdb_season_failed">Couldn\'t load these episodes from TMDB</string>
+    <!-- Series page: how many of a show's seasons the server has. %1$d: those it has; %2$d: all of them. -->
+    <plurals name="vod_seasons_of">
+        <item quantity="one">%1$d of %2$d series</item>
+        <item quantity="other">%1$d of %2$d series</item>
+    </plurals>
+    <!-- Series page: how many of a show's or a season's episodes the server has. %1$d: those it has; %2$d: all of them. -->
+    <plurals name="vod_episodes_of">
+        <item quantity="one">%1$d of %2$d episode</item>
+        <item quantity="other">%1$d of %2$d episodes</item>
+    </plurals>
+    <!-- Series page: how many of a season's episodes are not watched, as a figure: for a screen reader. -->
+    <plurals name="vod_unwatched_count">
+        <item quantity="one">%1$d unwatched</item>
+        <item quantity="other">%1$d unwatched</item>
+    </plurals>
+    <!-- Series page: the word after a count in a label ("6 series", "3 / 6 series"): for one, and for more. -->
+    <string name="vod_season_word">series</string>
+    <string name="vod_seasons_word">series</string>
+    <string name="vod_episode_word">episode</string>
+    <string name="vod_episodes_word">episodes</string>
 </resources>

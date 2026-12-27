@@ -174,6 +174,9 @@ class VodRepository(
 
     fun observeSeriesProgress(playlistId: Long, seriesId: Long) = vod.observeSeriesProgress(playlistId, seriesId)
 
+    /** A series' episodes not watched, as its server last gave them (see PlexSources.seriesState); null until read. */
+    fun observeUnwatched(playlistId: Long, seriesId: Long) = plex.observeUnwatched(playlistId, seriesId)
+
     fun observeCarryOn(playlistId: Long, limit: Int = CARRY_ON_LIMIT) =
         vod.observeCarryOn(playlistId, limit, WatchProgressEntity.FINISHED_FRACTION)
 

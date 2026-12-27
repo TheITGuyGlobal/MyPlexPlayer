@@ -147,9 +147,10 @@ class FakeTmdb : Dispatcher() {
             """{"episodes":[{"season_number":2,"episode_number":1,"name":"Static","air_date":"2023-01-01"},""" +
                 """{"season_number":2,"episode_number":2,"name":"Dead Air"}]}"""
 
-        /** Coastline on TMDB: cancelled (TMDB's finer word), 6 seasons, and its next episode. No trailer. */
+        /** Coastline on TMDB: in production (TMDB's finer word), 6 seasons (8 episodes in series 2), and its next episode. No trailer. */
         private const val COASTLINE_PAGE =
             """{"id":$SHOW,"name":"Coastline","status":"In Production","number_of_seasons":6,"number_of_episodes":40,""" +
+                """"seasons":[{"season_number":1,"episode_count":1},{"season_number":2,"episode_count":8}],""" +
                 """"next_episode_to_air":{"season_number":4,"episode_number":2,"air_date":"$NEXT_EPISODE"}}"""
 
         /** Coastline's series 2 on TMDB: "Low Water" and "The Lighthouse Keeper", each with a description and a picture. */

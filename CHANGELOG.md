@@ -2,6 +2,11 @@
 
 Each version's section becomes its GitHub release notes, so it is written for the people using the app.
 
+## 1.36.0
+- A series page shows its seasons and episodes as labels, such as "3 / 6 seasons".
+- Each season shows its episode count, and its button shows how many are unwatched.
+- A series' poster shows how many of its episodes are unwatched.
+
 ## 1.35.2
 - With large text, a film page's buttons no longer cover the cast.
 
