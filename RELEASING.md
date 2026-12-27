@@ -83,6 +83,8 @@ upload** workflow (`amazon-upload.yml`, input `tag`, run on `main`) sends it wit
   - Amazon refuses to replace an app bundle uploaded in the console, and an APK whose minSdk is lower than the old
     one's (1.22.0 and later, minSdk 25, after 1.16.x, minSdk 28).
 - It puts the same short notes as Play's "What's new" in each English listing's "Recent changes".
+- It prints the devices that Amazon offers the app to, with their status (look for the Fire OS 6 devices). It does not
+  change the list: change it in the Developer Console, under the APK's device support.
 - It submits the edit for Amazon's review. Untick "Submit for review" to leave the edit open and check it in the
   Developer Console first. Then submit it there, or run the workflow again with "Use open edit" ticked.
 - It stops when the app already has an open edit, which can hold changes made by hand. Tick "Use open edit" to carry on
@@ -90,6 +92,7 @@ upload** workflow (`amazon-upload.yml`, input `tag`, run on `main`) sends it wit
 
 It needs three repository secrets, from the Developer Console's Apps & Services › API Access (a security profile for
 the App Submission API): `AMAZON_CLIENT_ID`, `AMAZON_CLIENT_SECRET` and `AMAZON_APP_ID` (the app's
-`amzn1.devportal.mobileapp.…` id). The release does not run it yet. Without the workflow, upload the APK by hand: App
+`amzn1.devportal.mobileapp.…` id). The release does not run it: start it after each release (the owner,
+2026-12-27). Without the workflow, upload the APK by hand: App
 Files › Add a new version, with its notes, then submit. The first listing is in the guide above. Amazon re-signs the app, so an Amazon install and a
 GitHub or Play install can't update each other.

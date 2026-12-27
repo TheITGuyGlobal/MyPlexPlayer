@@ -764,6 +764,10 @@ See also:
   APK, an edit or a submission, and never add a new APK file or a new submission, unless the owner approves it first.
   If the Amazon upload cannot replace the APK or cannot submit, stop and tell the owner. Amazon's review is slow and
   needs many emails with its support.
+  - **Send each release to Amazon too** (the owner, 2026-12-27: "always release to Amazon in the same way as you did last
+    time"): once the GitHub release is out, start `amazon-upload.yml` on `main` with input `tag`, which replaces the APK
+    and submits it. This is the approval for that way only. If the run stops (for example, the last submission is still
+    in review), change nothing at Amazon and tell the owner.
 - **Only the app's own text is translated**: see **Languages** below.
 - **Release notes are English only**, on GitHub and in Play's "What's new" (translated Play notes: not worth the work).
 - **Release notes are short** (the owner, 2026-10-27, again 2026-11-14): a bullet list, one brief sentence per change
@@ -1004,6 +1008,8 @@ See also:
 - **Skip intro and credits** (0.8.0): markers come only with `includeMarkers=1` (`PlexClient.item(…, markers = true)`,
   asked for by playback only). When a pill shows and when a skip is due is core's `skipPill` (ROADMAP's rules); an
   automatic skip happens only when playback played on into it, so seeking into an intro offers the pill instead.
+  An automatic skip always comes 2 s after the marker's start, whatever the countdown (the owner, 2026-12-27, 1.36.1:
+  a countdown of 0 or 1 s skipped earlier, and the markers are not always accurate).
   OK skips through `skipKeys` in VodPlayerScreen, kept out of the player code shared with MyTVPlayer.
 - **Deleting** (0.10.0, docs/plex-api.md row 19): whether a server allows it is one server setting
   (`allowMediaDeletion` in `/`), asked once per source and again after each sync; a show's "Delete episodes after
@@ -1180,7 +1186,7 @@ These are built in already (or planned, for the Plex ones). Keep them when chang
   from the guide linked in RELEASING.md and the text and files in `store/`. Play upload is set up (the owner,
   2026-11-06): the `PLAY_SERVICE_ACCOUNT_JSON` organisation secret holds MyTVPlayer's service account, which has "Release apps to
   testing tracks" for this app. Each release uploads to Play's closed testing; 1.3.1 was the first, with
-  `play-upload.yml`. Production is promoted by hand in Play Console. Amazon updates go with the Amazon upload workflow (`amazon-upload.yml`, see RELEASING.md), not yet run by the release. User-facing text never says "provider":
+  `play-upload.yml`. Production is promoted by hand in Play Console. Amazon updates go with the Amazon upload workflow (`amazon-upload.yml`, see RELEASING.md), started after each release. User-facing text never says "provider":
   a Plex server is the user's own (the owner, 2026-11-01).
 - **Emulator smoke tests** on CI for pull requests (`.github/workflows/emulator.yml`: Android TV 7.1, Android TV 9 and Google TV 16).
   Tests live in `app/src/androidTest`; every build type adds an x86/x86_64 ABI only with `-PemulatorAbi=<arch>`.

@@ -73,8 +73,8 @@ Each step is its own pull request.
   - **Settings:** auto skip intro, and auto skip credits, each Off or a delay of 0 to 10 seconds (default 3 for intros; credits Off, 0.8.1).
   - **The delay counts down on a Skip pill:** it appears *delay* seconds before the skip, which happens 2 seconds
     after the marker's start (markers can be a little early), so with 3 the pill shows 1 second before the marker and
-    skips 2 seconds after it, and with 5, 3 seconds before. Under 2 seconds the margin after the marker shrinks to the
-    delay: with 0 the skip is exactly at the marker, with no pill before it.
+    skips 2 seconds after it, and with 5, 3 seconds before. Since 1.36.1 the skip never comes earlier than that (the
+    owner, 2026-12-27): with 1 the pill shows 1 second after the marker, and with 0 there is no pill.
   - **OK on the pill skips at once** (to the marker's end); **Back cancels** the automatic skip.
   - With auto skip off: a Skip pill while the intro or credits play, skipping only when pressed.
 - **Dolby Vision with HDR10+:** done in 0.3.2 (HDR10+ switched off for Dolby Vision decoders; port to MyTVPlayer).

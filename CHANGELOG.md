@@ -2,6 +2,10 @@
 
 Each version's section becomes its GitHub release notes, so it is written for the people using the app.
 
+## 1.36.1
+- An automatic skip always waits until 2 seconds after the intro or credits start.
+- The settings are now called "Skip intros" and "Skip credits".
+
 ## 1.36.0
 - A series page shows its seasons and episodes as labels, such as "3 / 6 seasons".
 - Each season shows its episode count, and its button shows how many are unwatched.

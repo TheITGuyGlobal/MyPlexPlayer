@@ -40,12 +40,13 @@ class SkipMarkersTest {
     }
 
     @Test
-    fun `under 2 seconds the margin shrinks to the delay, and with 0 it skips at the marker with no pill`() {
-        assertEquals(SkipPill(intro, countdownSec = 1), at(60_000, 1))
-        assertEquals(SkipPill(intro, due = true), at(61_000, 1))
-        assertNull(at(59_999, 0))
-        assertEquals(SkipPill(intro, due = true), at(60_000, 0))
-        assertEquals("first look just past the start", SkipPill(intro, due = true), at(60_400, 0, from = 59_900))
+    fun `under 2 seconds it still skips 2 seconds after the marker's start, and with 0 it does so with no pill`() {
+        assertNull(at(60_999, 1))
+        assertEquals(SkipPill(intro, countdownSec = 1), at(61_000, 1))
+        assertEquals(SkipPill(intro, due = true), at(62_000, 1))
+        assertNull(at(61_999, 0))
+        assertEquals(SkipPill(intro, due = true), at(62_000, 0))
+        assertEquals("first look just past the time", SkipPill(intro, due = true), at(62_400, 0, from = 61_900))
     }
 
     @Test
@@ -61,5 +62,6 @@ class SkipMarkersTest {
         assertEquals("back into it", SkipPill(intro), at(70_000, 3, from = 1_200_000))
         assertEquals("started there", SkipPill(intro), at(70_000, 3, from = null))
         assertEquals("sought into its countdown", SkipPill(intro, countdownSec = 2), at(60_000, 3, from = 10_000))
+        assertNull("sought to before the skip, with 0: no pill, and it skips at 2 seconds", at(60_500, 0, from = 10_000))
     }
 }
