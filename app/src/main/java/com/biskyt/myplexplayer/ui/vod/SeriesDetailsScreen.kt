@@ -64,6 +64,7 @@ import com.biskyt.myplexplayer.core.vod.CastMember
 import com.biskyt.myplexplayer.core.vod.EpisodeInfo
 import com.biskyt.myplexplayer.core.vod.SeriesDetails
 import com.biskyt.myplexplayer.core.vod.VodDetails
+import com.biskyt.myplexplayer.data.SeriesUnwatched
 import com.biskyt.myplexplayer.data.VodRepository
 import com.biskyt.myplexplayer.data.db.CAT_SERIES
 import com.biskyt.myplexplayer.data.db.SeriesEntity
@@ -194,6 +195,9 @@ class SeriesDetailsViewModel(
     /** Progress per episode id. */
     val progress = c.vod.observeSeriesProgress(playlistId, seriesId).map { list -> list.associateBy { it.itemId } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    /** The episodes not watched, as the server has them: null until its answer is read. */
+    val unwatched = c.vod.observeUnwatched(playlistId, seriesId).stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val favourite = c.vod.observeFavourite(playlistId, CAT_SERIES, seriesId).stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     init {
@@ -476,7 +480,7 @@ private fun TvSeriesPage(
             Modifier.padding(start = 48.bd, end = 40.bd, top = LocalTopBarInset.current, bottom = 16.bd),
             horizontalArrangement = Arrangement.spacedBy(30.bd)
         ) {
-            SeriesColumn(show, d, vm.status, season, moreModifier = toEpisodes) {
+            SeriesColumn(show, d, vm.status, season, vm.unwatched.collectAsState().value, moreModifier = toEpisodes) {
                 if (next != null) {
                     val focus = if (asked == null || !vm.focusEpisodePending) playFocus(vm, next.id) else Modifier
                     ContinueButton(next, progress, play, { vm.openOptions(next) }, focus.then(toEpisodes))
@@ -560,6 +564,8 @@ private fun SeriesColumn(
     d: SeriesDetails?,
     status: SeriesStatusInfo?,
     season: Int?,
+    /** The episodes not watched, as the server has them, for the count over the poster. */
+    unwatched: SeriesUnwatched?,
     /** For Read more under the plot: where Right goes from it. */
     moreModifier: Modifier = Modifier,
     buttons: @Composable () -> Unit
@@ -568,7 +574,10 @@ private fun SeriesColumn(
     val current = d?.seasons?.firstOrNull { it.number == season }
     // It scrolls when it is taller than the screen (large text): the button with focus is then brought into view.
     Column(Modifier.width(300.bd).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.bd)) {
-        Poster(current?.posterUrl ?: show.coverUrl ?: info?.posterUrl, show.title, 120.bd, radius = 10.bd)
+        Box {
+            Poster(current?.posterUrl ?: show.coverUrl ?: info?.posterUrl, show.title, 120.bd, radius = 10.bd)
+            UnwatchedBadge(showUnwatched(show, unwatched))
+        }
         Text(
             show.title,
             style = SeriesTitle.current,
@@ -576,7 +585,7 @@ private fun SeriesColumn(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.boardLineBox(26, 1.15f)
         )
-        val facts = seriesFacts(show, d, status, season)
+        val facts = seriesFacts(show, d)
         val rating = info?.contentRating
         val scores = info?.scores.orEmpty()
         if (facts.isNotEmpty() || rating != null || scores.isNotEmpty()) {
@@ -586,8 +595,8 @@ private fun SeriesColumn(
                 scores.forEach { BoardScore(it) }
             }
         }
-        // Discover's (or TMDB's) word on the whole show: whether it goes on, and when the next episode is shown.
-        seriesStatusLine(status, seasons = false)?.let { Text(it, style = SeriesFacts.current, color = Palette.textMuted, maxLines = 2) }
+        // The whole show: whether it goes on, its seasons and episodes, and when the next episode is shown.
+        ShowCounts(status, d)
         nextEpisodeLine(status)?.let { Text(it, style = SeriesFacts.current, color = Palette.textMuted, maxLines = 2) }
         // 4 lines at most, so the buttons stay in reach; Read more shows the rest.
         info?.plot?.let { PlotWithMore(show.title, it, SeriesPlot.current, maxLines = 4, moreModifier) }
@@ -596,22 +605,25 @@ private fun SeriesColumn(
 }
 
 /**
- * A series' facts, for a TV's page and a phone's: [season]'s name and year (else the show's), the number of seasons
- * (the whole show's, with those on the server when it has fewer: the owner, 2026-11-17), genres and the star rating.
+ * A series' facts, for a TV's page and a phone's: "2019 · Drama · ★ 7.9", all of the whole show. Its seasons and
+ * episodes are labels under them ([ShowCounts]), and the season's year is with the season's own labels
+ * ([SeasonCounts]).
  */
 @Composable
-internal fun seriesFacts(show: SeriesEntity, d: SeriesDetails?, status: SeriesStatusInfo?, season: Int?): String {
+internal fun seriesFacts(show: SeriesEntity, d: SeriesDetails?): String {
     val info = d?.info
-    val current = d?.seasons?.firstOrNull { it.number == season }
-    val count = d?.seasons?.let { s -> seasonCountText(status?.seasonCount, s.count { it.number > 0 }, s.size) }
     return listOfNotNull(
-        current?.let { seasonName(it.number, it.name) },
-        (current?.year ?: show.year ?: info?.year)?.toString(),
-        count,
+        (show.year ?: info?.year)?.toString(),
         genresOf(info?.genres.orEmpty()),
         ratingText(info?.rating)
     ).joinToString(" · ")
 }
+
+/**
+ * How many of [show]'s episodes are not watched, for its poster: the server's count as the page reads it ([now]), and
+ * until then the one saved with the show (the count on its poster in the grid).
+ */
+internal fun showUnwatched(show: SeriesEntity, now: SeriesUnwatched?): Int = now?.show ?: show.unwatched ?: 0
 
 /** A season's name: the server's, else the app's ("Series 2"). */
 @Composable
@@ -664,6 +676,7 @@ private fun Episodes(
     entry: FocusRequester,
     play: (EpisodeInfo) -> Unit
 ) {
+    val unwatched by vm.unwatched.collectAsState()
     if (d.seasons.isNotEmpty()) {
         // In by the glow's room, as the episode list is, so the numbers line up with the pills' text.
         LazyRow(Modifier.padding(start = GLOW_EDGE), horizontalArrangement = Arrangement.spacedBy(8.bd)) {
@@ -671,11 +684,14 @@ private fun Episodes(
                 SeasonPill(
                     seasonName(s.number, s.name),
                     s.number == season,
-                    onLongClick = s.key?.let { { vm.openSeasonOptions(s.number) } }
+                    onLongClick = s.key?.let { { vm.openSeasonOptions(s.number) } },
+                    unwatched = unwatched?.seasons?.get(s.number) ?: 0
                 ) { vm.season = s.number }
             }
         }
     }
+    // The season's own line, with the episode list that it counts: the left column says only the whole show.
+    SeasonCounts(vm.tmdb, d, season, Modifier.padding(start = GLOW_EDGE + 2.bd))
     val shown = remember(d, season) { d.episodes.filter { season == null || it.season == season } }
     val list = rememberLazyListState()
     // Scrolled into view first, so the row exists to take focus.

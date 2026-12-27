@@ -17,6 +17,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isFocused
@@ -181,3 +182,22 @@ fun assertColourAcross(screen: Bitmap, node: SemanticsNode, xs: List<Int>, colou
 }
 
 private const val DRAW_SETTLE_MS = 200L
+
+/** What a screen reader says of each label inside the row tagged [tag], in order (SeriesCounts.kt's rows). */
+fun ComposeTestRule.said(tag: String): List<String> {
+    val row = onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().singleOrNull()
+        ?: return emptyList()
+    return row.children.flatMap(::labelsOf)
+}
+
+/** A label's own description, else its text, else those of the nodes inside it. */
+private fun labelsOf(node: SemanticsNode): List<String> = node.config.getOrNull(SemanticsProperties.ContentDescription)
+    ?: node.config.getOrNull(SemanticsProperties.Text)?.map { it.text }
+    ?: node.children.flatMap(::labelsOf)
+
+/** Waits until the row tagged [tag] says [labels]. */
+fun ComposeTestRule.waitForLabels(tag: String, labels: List<String>) = try {
+    waitAdvancingClock(stepMs = 50) { said(tag) == labels }
+} catch (e: ComposeTimeoutException) {
+    throw AssertionError("$tag says ${said(tag)}, not $labels", e)
+}

@@ -60,6 +60,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -71,6 +76,12 @@ import okhttp3.OkHttpClient
  * can use (switched from the top bar like any other), and its films and series. Every call was proven against the
  * owner's server first (docs/plex-api.md).
  */
+/**
+ * A series' episodes not watched, as its server has them: the whole [show]'s (Plex's leafCount less its
+ * viewedLeafCount), and each season's by its number ([seasons], from each episode's viewCount).
+ */
+data class SeriesUnwatched(val show: Int, val seasons: Map<Int, Int>)
+
 class PlexSources(
     private val db: AppDatabase,
     private val http: OkHttpClient,
@@ -430,8 +441,17 @@ class PlexSources(
         val last = leaves.lastOrNull()?.ratingKey
         progress.positions(p.id, VOD_EPISODE, leaves, rowFor(client, p.id, show = show) { it.ratingKey != last })
         saveCounts(p.id, ratingKey, show)
+        // Watched is the server's own word for each episode: one started again is still watched there.
+        val seasons = leaves.groupBy { it.parentIndex ?: 0 }.mapValues { (_, its) -> its.count { (it.viewCount ?: 0) == 0 } }
+        unwatchedNow.update { it + ((p.id to ratingKey) to SeriesUnwatched(unwatched(show) ?: seasons.values.sum(), seasons)) }
         return Triple(client, show, leaves)
     }
+
+    private val unwatchedNow = MutableStateFlow<Map<Pair<Long, Long>, SeriesUnwatched>>(emptyMap())
+
+    /** Series [seriesId]'s episodes not watched as its server last gave them ([seriesState]); null until it is read. */
+    fun observeUnwatched(playlistId: Long, seriesId: Long): Flow<SeriesUnwatched?> =
+        unwatchedNow.map { it[playlistId to seriesId] }.distinctUntilChanged()
 
     /**
      * A title's default rating, for its poster (the owner, 2026-12-13): the server's own, not one of its scores by

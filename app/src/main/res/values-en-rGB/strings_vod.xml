@@ -10,4 +10,10 @@
     </plurals>
     <string name="vod_similar_help">Similar films from TMDB</string>
     <string name="vod_status_cancelled">Cancelled</string>
+    <plurals name="vod_seasons_of">
+        <item quantity="one">%1$d of %2$d series</item>
+        <item quantity="other">%1$d of %2$d series</item>
+    </plurals>
+    <string name="vod_season_word">series</string>
+    <string name="vod_seasons_word">series</string>
 </resources>

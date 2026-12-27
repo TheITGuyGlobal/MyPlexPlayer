@@ -1,6 +1,7 @@
 package com.biskyt.myplexplayer.ui.vod
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.biskyt.myplexplayer.R
@@ -8,6 +9,7 @@ import com.biskyt.myplexplayer.core.plex.DiscoverTitle
 import com.biskyt.myplexplayer.core.tmdb.SeriesStatus
 import com.biskyt.myplexplayer.core.tmdb.TmdbEpisode
 import com.biskyt.myplexplayer.core.tmdb.TmdbTitle
+import com.biskyt.myplexplayer.core.vod.SeriesDetails
 import com.biskyt.myplexplayer.ui.common.formatDate
 import java.time.LocalDate
 
@@ -48,15 +50,15 @@ fun seriesStatusOf(discover: DiscoverTitle?, tmdb: TmdbTitle?, today: LocalDate 
 }
 
 /**
- * "Continuing · 2 seasons · 18 episodes": [s]'s status and counts; null when none of them is known. Without [seasons],
- * the season count is left out (the series page shows it in its facts line, see [seasonCountText]).
+ * "Continuing · 2 seasons · 18 episodes": [s]'s status and counts, on a TMDB title's page; null when none of them is
+ * known. A series' own page shows them as labels ([ShowCounts]).
  */
 @Composable
-fun seriesStatusLine(s: SeriesStatusInfo?, seasons: Boolean = true): String? {
+fun seriesStatusLine(s: SeriesStatusInfo?): String? {
     if (s == null) return null
     return listOfNotNull(
         s.status?.let { stringResource(statusName(it)) },
-        s.seasonCount?.takeIf { seasons }?.let { pluralStringResource(R.plurals.vod_season_count, it, it) },
+        s.seasonCount?.let { pluralStringResource(R.plurals.vod_season_count, it, it) },
         s.episodeCount?.let { pluralStringResource(R.plurals.vod_episode_count, it, it) },
     ).joinToString(" · ").ifEmpty { null }
 }
@@ -70,22 +72,41 @@ fun nextEpisodeLine(s: SeriesStatusInfo?): String? {
 }
 
 /**
- * The series page's season count (the owner's ruling, 2026-11-17): the whole show's [total], then how many are on the
- * server ([onServer], specials not counted), as "6 seasons (3 available)". The count alone when the two are the same,
- * or when the server has more. When [total] is not known, the server's count ([listed], every season it lists). One
- * season: its name says it, so not "1 season" too.
+ * The whole show's figures on its library page (see SeriesCounts.kt's [ShowCounts]; the owner, 2026-12-27, in place of
+ * "6 seasons (3 available)"): its status, and the server's seasons and episodes beside the whole show's totals, which
+ * are Discover's, then TMDB's ([s]). Specials (season 0) are not counted, as the totals do not count them. With no
+ * totals, the server's own counts, and none for a show of one season: its season's figures say it.
  */
 @Composable
-fun seasonCountText(total: Int?, onServer: Int, listed: Int): String? {
-    if (total != null && total > onServer) {
-        val whole = pluralStringResource(R.plurals.vod_season_count, total, total)
-        return pluralStringResource(R.plurals.vod_seasons_available, onServer, whole, onServer)
-    }
-    val shown = if (total != null) onServer else listed
-    return shown.takeIf { it > 1 }?.let { pluralStringResource(R.plurals.vod_season_count, it, it) }
+fun ShowCounts(s: SeriesStatusInfo?, d: SeriesDetails?, modifier: Modifier = Modifier, stacked: Boolean = false) {
+    val seasons = d?.seasons?.count { it.number > 0 }
+    val episodes = d?.episodes?.count { it.season > 0 }
+    // No figures for a show of one season with no totals (its season's figures say it), nor for one whose only season
+    // on the server is its specials: the totals alone would say that the server has them all.
+    val none = s?.seasonCount == null && (seasons ?: 0) <= 1 || seasons == 0
+    ShowCounts(
+        s?.status,
+        counted(seasons, s?.seasonCount).takeIf { !none },
+        counted(episodes, s?.episodeCount).takeIf { !none },
+        modifier,
+        stacked
+    )
 }
 
-private fun statusName(s: SeriesStatus) = when (s) {
+/**
+ * [season]'s figures over its episodes (see SeriesCounts.kt's [SeasonCounts]): the year that the server gives it
+ * (else TMDB's), and the server's episodes beside TMDB's count for the season ([tmdb], null without a key: Discover
+ * counts no season's episodes).
+ */
+@Composable
+fun SeasonCounts(tmdb: TmdbTitle?, d: SeriesDetails, season: Int?, modifier: Modifier = Modifier) {
+    val own = d.episodes.count { season == null || it.season == season }
+    val onTmdb = tmdb?.seasons?.firstOrNull { it.number == season }
+    val year = d.seasons.firstOrNull { it.number == season }?.year ?: onTmdb?.airDate?.year
+    SeasonCounts(year, counted(own, onTmdb?.episodeCount), modifier)
+}
+
+internal fun statusName(s: SeriesStatus) = when (s) {
     SeriesStatus.CONTINUING -> R.string.vod_status_continuing
     SeriesStatus.ENDED -> R.string.vod_status_ended
     SeriesStatus.CANCELLED -> R.string.vod_status_cancelled

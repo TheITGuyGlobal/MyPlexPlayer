@@ -24,13 +24,14 @@ import com.biskyt.myplexplayer.testutil.TestApp
 import com.biskyt.myplexplayer.testutil.addSyncedHomePlex
 import com.biskyt.myplexplayer.testutil.click
 import com.biskyt.myplexplayer.testutil.createUiComposeRule
+import com.biskyt.myplexplayer.testutil.said
 import com.biskyt.myplexplayer.testutil.settle
+import com.biskyt.myplexplayer.testutil.waitForLabels
 import com.biskyt.myplexplayer.testutil.waitForText
 import com.biskyt.myplexplayer.ui.common.Tab
 import com.biskyt.myplexplayer.ui.common.formatDate
 import com.biskyt.myplexplayer.ui.theme.MyPlexTheme
 import com.biskyt.myplexplayer.ui.vod.nextEpisodeLine
-import com.biskyt.myplexplayer.ui.vod.seasonCountText
 import com.biskyt.myplexplayer.ui.vod.seriesStatusLine
 import com.biskyt.myplexplayer.ui.vod.seriesStatusOf
 import java.time.LocalDate
@@ -48,7 +49,7 @@ import org.robolectric.annotation.Config
 
 /**
  * A series as a whole (MyTVPlayer 1.26.0, from Plex first: the owner, 2026-11-17). The series page shows the whole
- * show's season count with those on the server, Discover's status and next episode's date (TMDB's finer status and the
+ * show's status and counts as labels (see SeriesCountsUiTest), from Discover, and its next episode's date (TMDB's finer status and the
  * episode's code with a TMDB key), and TMDB's words for an episode the server says nothing about. A TMDB page shows a
  * series' seasons and their episodes.
  */
@@ -102,30 +103,17 @@ class SeriesStatusUiTest {
         .map { it.config[SemanticsProperties.Text].joinToString() }
 
     @Test
-    fun `the season count is the whole show's, with those on the server when it has fewer`() {
-        lines(
-            { seasonCountText(total = 6, onServer = 6, listed = 6) },
-            { seasonCountText(total = 6, onServer = 3, listed = 4) },
-            { seasonCountText(total = null, onServer = 3, listed = 4) },
-            { seasonCountText(total = 1, onServer = 1, listed = 1) },
-        )
-        // The same number; fewer on the server; not known (every season the server lists, as before); one season (its
-        // name says it).
-        assertEquals(listOf("6 series", "6 series (3 available)", "4 series", "-"), texts())
-    }
-
-    @Test
     fun `the status word is Discover's, and TMDB's finer word where there is a TMDB key`() {
         val discover = DiscoverTitle(tmdbId = null, continuing = false, seasonCount = 3, episodeCount = 18)
         val cancelled = tmdbTitle().copy(status = SeriesStatus.CANCELLED, episodeCount = 20)
         lines(
             { seriesStatusLine(seriesStatusOf(discover, null)) },
-            { seriesStatusLine(seriesStatusOf(discover, cancelled), seasons = false) },
+            { seriesStatusLine(seriesStatusOf(discover, cancelled)) },
             { seriesStatusLine(seriesStatusOf(DiscoverTitle(null, continuing = true), null)) },
             { seriesStatusLine(seriesStatusOf(DiscoverTitle(null), null)) },
         )
         // Discover alone; Discover's counts with TMDB's word; Discover's word alone; nothing known.
-        assertEquals(listOf("Ended · 3 series · 18 episodes", "Cancelled · 18 episodes", "Continuing", "-"), texts())
+        assertEquals(listOf("Ended · 3 series · 18 episodes", "Cancelled · 3 series · 18 episodes", "Continuing", "-"), texts())
     }
 
     @Test
@@ -164,11 +152,9 @@ class SeriesStatusUiTest {
     fun `without a TMDB key, the series page shows Discover's status, counts and next episode`() {
         tmdb.use(app.container, key = null)
         show(Screen.SeriesDetails(source, BoardTitles.SHOW.toLong()))
-        compose.waitForText("Continuing · 22 episodes", stepMs = 50)
+        // The server has series 1 to 3 of the show's 6, and 6 of its 22 episodes.
+        compose.waitForLabels("show-counts", listOf("Continuing", "3 of 6 series", "6 of 22 episodes"))
         compose.waitForText("Next episode: ${formatDate(LocalDate.parse(NEXT))}", stepMs = 50)
-        // The server has series 1 to 3 of the show's 6: one count only.
-        assertTrue(shown("6 series (3 available)"))
-        assertFalse(shown("· 3 series"))
         assertFalse(shown("S4E2"))
         assertTrue("/library/metadata/${FakePlex.guidId(BoardTitles.SHOW)}" in plex.discovered)
         assertEquals(emptyList<String>(), tmdb.requests)
@@ -178,9 +164,9 @@ class SeriesStatusUiTest {
     fun `with a TMDB key, the series page has TMDB's finer status and the next episode's code`() {
         tmdb.use(app.container)
         show(Screen.SeriesDetails(source, BoardTitles.SHOW.toLong()))
-        compose.waitForText("In production · 22 episodes", stepMs = 50)
+        // Discover's counts come first: TMDB says 40 episodes.
+        compose.waitForLabels("show-counts", listOf("In production", "3 of 6 series", "6 of 22 episodes"))
         compose.waitForText("Next episode: ${formatDate(LocalDate.parse(NEXT))} · S4E2", stepMs = 50)
-        assertTrue(shown("6 series (3 available)"))
     }
 
     @Test
@@ -190,9 +176,8 @@ class SeriesStatusUiTest {
         show(Screen.SeriesDetails(source, BoardTitles.SHOW.toLong()))
         compose.waitForText("Continue S2 E4 · 21 min left", stepMs = 50)
         compose.settle()
-        assertTrue(shown("3 series"))
+        assertEquals(listOf("3 series", "6 episodes"), compose.said("show-counts"))
         assertFalse(shown("Next episode"))
-        assertFalse(shown("available"))
     }
 
     @Test

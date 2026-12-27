@@ -151,13 +151,27 @@
     <string name="vod_status_planned">Planejada</string>
     <string name="vod_status_pilot">Piloto</string>
     <string name="vod_next_episode">Próximo episódio: %1$s</string>
-    <plurals name="vod_seasons_available">
-        <item quantity="one">%1$s (%2$d disponível)</item>
-        <item quantity="many">%1$s (%2$d disponíveis)</item>
-        <item quantity="other">%1$s (%2$d disponíveis)</item>
-    </plurals>
     <string name="vod_other_trailers">Outros trailers</string>
     <string name="vod_other_trailers_help">Todos os trailers e teasers deste título</string>
     <string name="vod_teaser">Teaser</string>
     <string name="vod_tmdb_season_failed">Não foi possível carregar estes episódios do TMDB</string>
+    <plurals name="vod_seasons_of">
+        <item quantity="one">%1$d de %2$d temporada</item>
+        <item quantity="many">%1$d de %2$d temporadas</item>
+        <item quantity="other">%1$d de %2$d temporadas</item>
+    </plurals>
+    <plurals name="vod_episodes_of">
+        <item quantity="one">%1$d de %2$d episódio</item>
+        <item quantity="many">%1$d de %2$d episódios</item>
+        <item quantity="other">%1$d de %2$d episódios</item>
+    </plurals>
+    <plurals name="vod_unwatched_count">
+        <item quantity="one">%1$d não assistido</item>
+        <item quantity="many">%1$d não assistidos</item>
+        <item quantity="other">%1$d não assistidos</item>
+    </plurals>
+    <string name="vod_season_word">temporada</string>
+    <string name="vod_seasons_word">temporadas</string>
+    <string name="vod_episode_word">episódio</string>
+    <string name="vod_episodes_word">episódios</string>
 </resources>

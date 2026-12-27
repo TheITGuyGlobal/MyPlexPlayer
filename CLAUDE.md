@@ -677,6 +677,24 @@ touch. It's written in Kotlin with Compose for TV, Media3/ExoPlayer and Room.
     The TV film page gives the plot one line fewer when large text, the cast and the labels all show (`tight`):
     `FilmLabelsUiTest` found the buttons 4 dp below the cast's heading here. 1.67.2's episode size in `episodeLength`
     was taken back by 1.67.3, and its section titles and category codes are IPTV only.
+  - In 1.36.0: 1.67.4 (`471c1ee`; merge `c2518cf`), a series' counts as labels (the owner, 2026-12-27, in place of the
+    2026-11-17 ruling "6 series (3 available)").
+    - `ui/vod/SeriesCounts.kt` is as MyTVPlayer has it (one name differs: `R.plurals.vod_season_count`). It draws from
+      plain numbers: `ShowCounts`, `SeasonCounts`, `UnwatchedDot`, `UnwatchedBadge`, `counted`.
+    - This app counts in its own way (`SeriesStatusLines.kt`). The whole show's totals are Discover's, then TMDB's
+      (`SeriesStatusInfo`). A season's total is TMDB's (Discover has none). The seasons and episodes that the app has
+      are the server's.
+    - What is not watched is the server's own word, not this device's play positions: `PlexSources.seriesState` gives
+      `SeriesUnwatched` (the show's leafCount less viewedLeafCount, and each season's from its episodes' `viewCount`)
+      through `VodRepository.observeUnwatched`. So an episode started again after it was watched stays watched, as in
+      Plex. Until the page reads it, the poster has the count saved with the show (`showUnwatched`) and the season
+      buttons have none.
+    - A show with only its specials on the server has no counts (the totals alone would say that it has them all).
+    - The facts line has only the show's year, genres and rating (`seriesFacts(show, d)`). `seasonCountText` and
+      `vod_seasons_available` are deleted. The poster still shows the open season's poster.
+    - UK English says "series" for a season, so `vod_season_word`, `vod_seasons_word` and `vod_seasons_of` have entries
+      in `values-en-rUS` and `values-en-rGB`.
+    - `SeriesCountsUiTest` is on FakePlex. `said` and `waitForLabels` (UiWait.kt) read a row's labels.
   - 1.64.0 to 1.64.3 (the playlist's phone page) do not apply. Their changes to the shared core `net/PhoneForm.kt`
     (`PhoneField`, `PhoneInput`, `PhoneChoice`), `ui/common/PhoneEntry.kt` and the renamed `settings_phone_*` strings
     are not taken (the owner, 2026-12-22: "leave PhoneForm as it is"). So `PhoneForm.kt` here is MyTVPlayer's from

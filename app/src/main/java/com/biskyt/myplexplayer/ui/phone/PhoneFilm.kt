@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -186,7 +187,14 @@ data class PhoneArt(val backdrops: List<String>, val settled: Boolean)
  * the page's reads go on, the space stays. Thus the page does not move when a backdrop comes.
  */
 @Composable
-internal fun PhoneDetailHeader(art: PhoneArt, poster: String?, title: String, lines: @Composable ColumnScope.() -> Unit) {
+internal fun PhoneDetailHeader(
+    art: PhoneArt,
+    poster: String?,
+    title: String,
+    /** Drawn over the poster (a series' count of episodes not watched). */
+    overPoster: @Composable BoxScope.() -> Unit = {},
+    lines: @Composable ColumnScope.() -> Unit
+) {
     val nav = LocalNavigator.current
     // The addresses that failed: not tried again when TMDB's answer adds one.
     val failed = remember { mutableStateListOf<String>() }
@@ -238,7 +246,10 @@ internal fun PhoneDetailHeader(art: PhoneArt, poster: String?, title: String, li
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Poster(poster, title, POSTER_WIDTH, radius = 10.dp)
+                Box {
+                    Poster(poster, title, POSTER_WIDTH, radius = 10.dp)
+                    overPoster()
+                }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { lines() }
             }
         }
