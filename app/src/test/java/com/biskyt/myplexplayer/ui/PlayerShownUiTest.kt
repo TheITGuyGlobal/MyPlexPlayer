@@ -11,9 +11,11 @@ import com.biskyt.myplexplayer.testutil.TestApp
 import com.biskyt.myplexplayer.testutil.addHomePlex
 import com.biskyt.myplexplayer.testutil.createUiComposeRule
 import com.biskyt.myplexplayer.testutil.idleFrames
+import com.biskyt.myplexplayer.testutil.metadataHeld
 import com.biskyt.myplexplayer.testutil.waitAdvancingClock
 import com.biskyt.myplexplayer.ui.player.VodPlayerViewModel
 import com.biskyt.myplexplayer.ui.theme.MyPlexTheme
+import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertFalse
@@ -38,6 +40,9 @@ class PlayerShownUiTest {
     val navigators = Navigators()
 
     private val plex = FakePlex()
+
+    /** Holds the title's details (a slow server) until the test has done what must come before them. */
+    private val held = CountDownLatch(1)
     private val app = ApplicationProvider.getApplicationContext<TestApp>()
     private var source = 0L
 
@@ -47,7 +52,7 @@ class PlayerShownUiTest {
             source = app.container.addHomePlex(plex)
             app.container.vod.sync(app.container.db.playlists().get(source)!!)
         }
-        plex.metadataDelayMs = 1_500
+        plex.metadataHeld = held
     }
 
     @After
@@ -68,8 +73,10 @@ class PlayerShownUiTest {
         return vm
     }
 
-    /** Waits (in real time) for the title's details: its stream in the player, unless the player closed first. */
+    /** Lets the title's details go, and waits for its stream in the player, unless the player closed first. */
     private fun VodPlayerViewModel.awaitStream() {
+        assertFalse("closed itself before its details came", exit)
+        held.countDown()
         compose.waitAdvancingClock { exit || engine?.player?.mediaItemCount == 1 }
         assertFalse("closed itself", exit)
         assertTrue("not playing", compose.runOnIdle { engine!!.player.playWhenReady })

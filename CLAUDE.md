@@ -895,6 +895,9 @@ See also:
   - **Pictures do not pass from test to test:** `TestApp.onTerminate` resets Coil's process-wide loader last (as
     MyTVPlayer does). Its cache keeps a picture by the server's address and port, and a later FakePlex can get the port
     of an earlier one.
+  - **A slow server in a test:** hold FakePlex's reply (`sectionsHeld`, `guideHeld`, `metadataHeld`) and let it go when
+    the test is ready, in place of a delay in milliseconds. `FakePlex.close()` lets held replies go, and it throws a
+    fault of the fake itself. Such a fault gave the app no answer before, and one test waited 60 s for it.
   - **A panel is its own window:** `SidePanel` dialogs are separate windows. Send keys to the right root (`onAllNodes(isRoot())`).
   - **Thread dumps on timeout:** `otherThreads()` in UiWait.kt dumps the other threads when a wait times out.
   - **Images on two threads at once abort the test JVM** (exit 134, "JniConstants … Class not found: java/nio/…"):

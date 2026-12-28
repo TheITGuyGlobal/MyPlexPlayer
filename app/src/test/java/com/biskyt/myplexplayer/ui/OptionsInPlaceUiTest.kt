@@ -67,10 +67,7 @@ class OptionsInPlaceUiTest {
     }
 
     @After
-    fun tearDown() {
-        plex.metadataHeld?.countDown()
-        plex.close()
-    }
+    fun tearDown() = plex.close()
 
     private companion object {
         const val MIN = 60_000L
