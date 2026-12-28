@@ -780,9 +780,13 @@ See also:
 
 ## Process for each change or release
 1. Make the change with tests. Check that a new test fails without the fix.
-2. Run the CI checks locally:
+2. Run the checks and the related tests locally. CI runs the full set (the owner, 2026-12-28), and a pull request is
+   merged only when it is green.
    - `./gradlew ktlintCheck detekt lintDebug`
-   - `./gradlew :core:test :app:testDebugUnitTest`
+   - The tests of the code that changed, and of the code that uses it: `./gradlew :app:testDebugUnitTest --tests
+     '*LauncherSyncTest*'` (one `--tests` for each class). For a change in core, also `./gradlew :core:test`.
+   - Run the full set here (`./gradlew :core:test :app:testDebugUnitTest`) for a change to code that most screens or
+     tests share (the player, the database, FakePlex), a large port from MyTVPlayer, and a library or build tool upgrade.
    - `./gradlew ktlintFormat` fixes most style issues. Rerun `ktlintCheck` afterwards, because the format task itself exits non-zero when it changed something.
 3. Run `/simplify`, then `/code-review`, then apply their fixes.
 4. Bump `versionCode` (+1) and `versionName` in `app/build.gradle.kts`, for every PR that changes the app, released or
@@ -910,6 +914,8 @@ See also:
     and a release build does not run lint again (`checkReleaseBuilds = false`: the pull request ran `lintDebug`).
   - A test of code that only reads `Build.VERSION.SDK_INT` sets that number (`AllAudioChannelsTest`), in place of
     starting another Android.
+  - MyTVPlayer's merge of repeated tests (its PR 268) is left out (the owner, 2026-12-28): it saves only seconds, and
+    merged tests can check less.
 - **Detekt limits:**
   - `AppUiTest` is near `LargeClass` (600 lines), so put new UI tests in their own class.
   - Composables near the complexity limit: `CategoryColumn`, `GuideGrid`, `AppRoot`.
