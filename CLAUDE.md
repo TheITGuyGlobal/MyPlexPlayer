@@ -798,8 +798,9 @@ See also:
 7. When CI and the emulator runs (if the PR has them; see below) are green, merge the PR (merge commit).
    - CI runs on pull requests only (or by hand): a merge to `main` would repeat what its PR checked (the owner,
      2026-11-24). A push to a branch without a PR runs nothing, so open the PR to get CI.
-   - CI runs `:core:test :app:recordRoborazziDebug` (the unit tests, recording screenshots to `app/screenshots/`; don't
-     commit those unless meant to). The emulator runs are on PRs (or started by hand), and skipped when every
+   - CI has two jobs that run at the same time (2026-12-28, as MyTVPlayer; one after the other, they took about 15
+     minutes): `checks` (`ktlintCheck detekt lintDebug`) and `tests` (`:core:test :app:recordRoborazziDebug`: the unit
+     tests, recording screenshots to `app/screenshots/`; don't commit those unless meant to). The emulator runs are on PRs (or started by hand), and skipped when every
      changed file is one that can't reach the app: `.md`, `docs/`, `store/`, JVM tests and screenshots, or the other
      workflows and their scripts (the list is `paths-ignore` in `emulator.yml`).
 8. Releases are built only for a tag, never for a plain merge to `main`. For now the owner wants one after every
@@ -807,9 +808,9 @@ See also:
    for `v<versionName>` on `main`. It signs and publishes the GitHub release with the APK and SHA256SUMS.
    - **It does not run the checks and tests again** (the owner, 2026-11-24): the pull request's CI ran them. Its first
      step ("Pull request CI passed") refuses a commit that is not a pull request's merge, a pull request whose last
-     commit was behind `main` when it was merged, and one whose CI's `build` (or any other check) did not pass. So
+     commit was behind `main` when it was merged, and one whose CI's `checks` or `tests` (or any other check) did not pass. So
      merge `main` into a pull request that is behind, and let CI pass, before the merge. With no cached Robolectric
-     images, the release runs one small test for each SDK level in the cache key (28, 30 and 31, 34), only to fetch
+     images, the release runs one small test for each SDK level in the cache key (28 and 34), only to fetch
      them for the cache that pull requests read. A test with a new SDK level needs a test of it in that step too.
    - **From a Claude session, run the workflow by hand:** tag pushes from a cloud session have failed with HTTP 403
      (with either repo name as the remote), while pushes to the working branch work. Use the GitHub MCP tool
@@ -899,6 +900,13 @@ See also:
   - **Images on two threads at once abort the test JVM** (exit 134, "JniConstants … Class not found: java/nio/…"):
     Robolectric's native graphics set themselves up unsafely. `TestApp` and `PlainApp` call `lookUpNioClasses()`
     (testutil/NativeGraphics.kt) first, so a new test application class must call it too.
+- **What keeps CI fast** (the owner, 2026-12-28; MyTVPlayer's changes and its measurements):
+  - The app's tests run in 3 JVMs on 4 cores (`maxParallelForks`).
+  - No coverage reports: Kover is removed, as nobody read them.
+  - Lint does not read the test code (`ignoreTestSources`; ktlint still checks all of it, and detekt the JVM tests),
+    and a release build does not run lint again (`checkReleaseBuilds = false`: the pull request ran `lintDebug`).
+  - A test of code that only reads `Build.VERSION.SDK_INT` sets that number (`AllAudioChannelsTest`), in place of
+    starting another Android.
 - **Detekt limits:**
   - `AppUiTest` is near `LargeClass` (600 lines), so put new UI tests in their own class.
   - Composables near the complexity limit: `CategoryColumn`, `GuideGrid`, `AppRoot`.
@@ -906,7 +914,7 @@ See also:
   in CI and release (see `ProgrammeKindTest`).
 - **Reproducing a flaky test:** Gradle's build cache replays test results. Use `--no-build-cache` with
   `:core:cleanTest :app:cleanTestDebugUnitTest`, and run core and app tests together, as release does.
-  - App tests run in a JVM per two cores (`maxParallelForks` in `app/build.gradle.kts`), so which classes ran before
+  - App tests run in three JVMs on four cores (`maxParallelForks` in `app/build.gradle.kts`), so which classes ran before
     a test in its JVM can differ from run to run. Process-wide state (settings, `AndroidUiDispatcher.Main`) is per JVM.
 - **Touch:** tv-material `Surface` only answers D-pad OK. Taps are wired through `LocalTouch` and `Modifier.onTap` / `onPlainTap` / `onAnyTouch` in `ui/common/Touch.kt`.
 - **Never run `pkill -f <pattern>`** where the pattern also appears in your own command line, because it kills your own shell. Kill background loops by PID.
