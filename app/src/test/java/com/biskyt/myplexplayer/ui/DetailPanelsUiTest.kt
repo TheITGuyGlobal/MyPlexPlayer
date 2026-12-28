@@ -213,7 +213,6 @@ class DetailPanelsUiTest {
         listOf("Tom Hale", "Elias", "Ines Moreau", "Marta").forEach { assertTrue(it, shown(it)) }
         // OK on one opens their page (PersonPageUiTest); Cast and crew is in More….
         compose.click("More…")
-        compose.waitForEnabled("Cast and crew")
         compose.click("Cast and crew")
         // Who directed and wrote it, after the cast.
         scrollPanelTo("Paul Okafor")

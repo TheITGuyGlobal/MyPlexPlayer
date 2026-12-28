@@ -112,7 +112,6 @@ class MoreLikeUiTest {
     fun `a film's More… opens More like this, by the TMDB id from the server's guid`() {
         tmdb.use(app.container)
         filmOptions()
-        compose.waitForEnabled("More like this")
         compose.click("More like this")
         compose.waitAdvancingClock(stepMs = 50) { screen is Screen.MoreLike }
         assertEquals(longHarbour, screen)
@@ -122,7 +121,6 @@ class MoreLikeUiTest {
     fun `a show's options offer More like this under The show`() {
         tmdb.use(app.container)
         showOptions()
-        compose.waitForEnabled("More like this")
         compose.click("More like this")
         compose.waitAdvancingClock(stepMs = 50) { screen is Screen.MoreLike }
         assertEquals(Screen.MoreLike(source, FakeTmdb.SHOW, series = true, "Coastline", Tab.SERIES), screen)
@@ -207,8 +205,9 @@ class MoreLikeUiTest {
         tmdb.use(app.container)
         filmOptions("12")
         compose.waitForText("More like this", stepMs = 50)
+        // Pressed as it is: click waits for an option that can be used.
         compose.onNode(hasText("More like this") and hasClickAction()).assert(isNotEnabled())
-        compose.click("More like this")
+            .performSemanticsAction(SemanticsActions.OnClick)
         compose.settle()
         assertTrue(screen is Screen.MovieDetails)
         assertFalse(app.container.askTmdbKey.value)
@@ -230,7 +229,6 @@ class MoreLikeUiTest {
     fun `without a TMDB key, a show's More like this asks for a key and TMDB is not asked`() {
         tmdb.use(app.container, key = null)
         showOptions()
-        compose.waitForEnabled("More like this")
         compose.click("More like this")
         compose.waitAdvancingClock { app.container.askTmdbKey.value }
         assertEquals(emptyList<String>(), tmdb.requests)
@@ -245,7 +243,6 @@ class MoreLikeUiTest {
         compose.waitAdvancingClock { app.container.tmdbOn.value == true }
         // The menu is drawn again with the key before the option is used: before, it asked for a key.
         compose.settle()
-        compose.waitForEnabled("More like this")
         compose.click("More like this")
         compose.waitAdvancingClock { screen is Screen.MoreLike }
         assertFalse(app.container.askTmdbKey.value)

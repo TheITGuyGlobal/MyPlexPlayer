@@ -86,8 +86,11 @@ fun ComposeTestRule.waitForText(text: String, stepMs: Long = 0) = try {
 }
 
 /** Waits until an option labelled [text] can be used: TMDB's are greyed out until TMDB answers (see tmdbOption). */
-fun ComposeTestRule.waitForEnabled(text: String) =
+fun ComposeTestRule.waitForEnabled(text: String) = try {
     waitAdvancingClock { onAllNodes(hasText(text) and hasClickAction() and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+} catch (e: ComposeTimeoutException) {
+    throw AssertionError("'$text' can't be used. Screen:\n${screen()}", e)
+}
 
 /**
  * What's on screen, for a wait that timed out: every window, as a side panel is one of its own, to the last node (a
