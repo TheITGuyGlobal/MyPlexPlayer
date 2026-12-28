@@ -2,6 +2,9 @@ name: CI
 
 # Pull requests only (the owner, 2026-11-24): a merge to main repeats what its PR checked. Also by hand from the
 # Actions tab. The release workflow, which runs on main after each merge, keeps the caches that the PR runs read.
+# Two jobs at the same time (2026-12-28, as MyTVPlayer): the checks and the tests do not need each other, and one after
+# the other they took about 15 minutes. The release workflow needs both to pass (their names are in its "Pull request CI
+# passed" step).
 on:
   pull_request:
   workflow_dispatch:
@@ -15,11 +18,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # actions/checkout runs "git init", which otherwise prints a hint about the default branch's name.
+      - run: git config --global init.defaultBranch main
+
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Style and static checks
+        run: ./gradlew ktlintCheck detekt lintDebug
+
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: check-reports
+          retention-days: 7
+          path: "**/build/reports/"
+
+  tests:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      # actions/checkout runs "git init", which otherwise prints a hint about the default branch's name.
       - run: git config --global init.defaultBranch main
 
       - uses: actions/checkout@v5
@@ -35,20 +63,24 @@ jobs:
       # release workflow saves them from main, where every branch can read them.
       - name: Robolectric cache key
         id: robolectric
-        run: echo "key=$(.github/scripts/robolectric-cache-key.sh)" >> "$GITHUB_OUTPUT"
+        run: |
+          key=$(.github/scripts/robolectric-cache-key.sh)
+          echo "key=$key" >> "$GITHUB_OUTPUT"
+          # The key without its last part (the SDK levels that the tests name).
+          echo "version=${key%-*}-" >> "$GITHUB_OUTPUT"
 
+      # When the tests name other SDK levels than at the last release, the images saved for the same Robolectric
+      # version are used, and only a new level's image is downloaded.
       - uses: actions/cache/restore@v5
         with:
           path: ~/.m2/repository/org/robolectric
           key: ${{ steps.robolectric.outputs.key }}
-
-      - name: Style and static checks
-        run: ./gradlew ktlintCheck detekt lintDebug
+          restore-keys: ${{ steps.robolectric.outputs.version }}
 
       # Screenshots show the live clock and programme times, so they are recorded and uploaded for review rather than
       # compared pixel-for-pixel against the committed copies.
       - name: Unit, Robolectric and UI tests (records screenshots)
-        run: ./gradlew :core:test :app:recordRoborazziDebug koverXmlReport
+        run: ./gradlew :core:test :app:recordRoborazziDebug
 
       - uses: actions/upload-artifact@v6
         if: always()

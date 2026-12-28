@@ -107,9 +107,9 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
-            // A test JVM per two cores, up to 4 (each needs about 1 GB): about a fifth faster on CI's 4 cores. Each JVM
-            // has its own app, database and settings.
-            it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
+            // Three test JVMs for four cores (each needs about 1 GB), up to 4: as MyTVPlayer, which measured 236 s with 2
+            // on CI's 4 cores, 160 s with 3, and 160 s with 4. Each JVM has its own app, database and settings.
+            it.maxParallelForks = (Runtime.getRuntime().availableProcessors() * 3 / 4).coerceIn(1, 4)
             it.systemProperty("robolectric.graphicsMode", "NATIVE")
             // Store graphics and screenshots (StoreAssetsTest) are only made when asked for: -PstoreAssets
             it.systemProperty("storeAssets", project.hasProperty("storeAssets").toString())
@@ -121,11 +121,17 @@ android {
         abortOnError = true
         warningsAsErrors = false
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
+        // Lint looks for Android faults in the app's own code. ktlint checks the tests' format, and detekt the JVM
+        // tests' names and complexity (as MyTVPlayer, 2026-12-28).
+        ignoreTestSources = true
+        // A release build does not run lint again: its pull request's CI ran lintDebug on the same code, and the release
+        // workflow refuses a commit whose pull request checks did not pass.
+        checkReleaseBuilds = false
     }
 }
 
 // Unit tests run against debug only: they need its extras (Room schemas for migration tests, the Compose test
-// activity), and a release run would only repeat them. This also keeps coverage reports (koverXmlReport) to debug.
+// activity), and a release run would only repeat them.
 androidComponents {
     beforeVariants(selector().withBuildType("release")) {
         it.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = false

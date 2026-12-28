@@ -85,7 +85,10 @@ jobs:
           runs=$(api "commits/$head/check-runs?per_page=100" \
             --jq '.check_runs[] | "\(.name)|\(.status)|\(.conclusion)"') || fail "Couldn't read $head's check runs"
           echo "$runs"
-          echo "$runs" | grep -qx 'build|completed|success' || fail "CI's build did not pass on $head"
+          # CI's two jobs must be there and green: other runs (the emulators) alone are not enough.
+          for job in checks tests; do
+            echo "$runs" | grep -qx "$job|completed|success" || fail "CI's $job did not pass on $head"
+          done
           bad=$(echo "$runs" | grep -v -e '|completed|success$' -e '|completed|skipped$' -e '|completed|neutral$' || true)
           [ -z "$bad" ] || fail "Not every check passed on $head: $bad"
 
@@ -108,6 +111,8 @@ jobs:
         with:
           path: ~/.m2/repository/org/robolectric
           key: ${{ steps.robolectric.outputs.key }}
+          # Only whether they are there: the release runs no tests when they are.
+          lookup-only: true
 
       # The upload key is in the organisation's secrets: RELEASE_KEYSTORE_2_BASE64 and RELEASE_KEYSTORE_2_PASSWORD (a key
       # that other apps share). Without them the build falls back to the public development key, which is fine for
@@ -158,13 +163,13 @@ jobs:
           fi
 
       # With no cached images: small tests fetch them, one for each SDK level in the cache key (every @Config(sdk = …),
-      # see robolectric-cache-key.sh), so that the save below has them all. BackupFileTest is 28, AllAudioChannelsTest
-      # 30 and 31, and AppTextTest 34. A new level in a test needs a test of it here too.
+      # see robolectric-cache-key.sh), so that the save below has them all. BackupFileTest is 28 and
+      # AppTextTest 34. A new level in a test needs a test of it here too.
       - name: Fill the Robolectric cache
         if: steps.robolectric-cache.outputs.cache-hit != 'true'
         run: |
           ./gradlew :app:testDebugUnitTest --tests 'com.biskyt.myplexplayer.data.BackupFileTest' \
-            --tests 'com.biskyt.myplexplayer.player.AllAudioChannelsTest' --tests 'com.biskyt.myplexplayer.AppTextTest'
+            --tests 'com.biskyt.myplexplayer.AppTextTest'
 
       - uses: actions/cache/save@v5
         # From main only: a pull request reads caches from its own branch and main, never from a tag.
