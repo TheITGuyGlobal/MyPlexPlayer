@@ -12,6 +12,7 @@ import com.biskyt.myplexplayer.testutil.Navigators
 import com.biskyt.myplexplayer.testutil.TestApp
 import com.biskyt.myplexplayer.testutil.addHomePlex
 import com.biskyt.myplexplayer.testutil.backOnPanel
+import com.biskyt.myplexplayer.testutil.click
 import com.biskyt.myplexplayer.testutil.createUiComposeRule
 import com.biskyt.myplexplayer.testutil.focusedText
 import com.biskyt.myplexplayer.testutil.idleFrames
@@ -68,31 +69,29 @@ class DeleteUiTest {
         compose.waitForEnabled(shown)
     }
 
-    private fun click(text: String) = compose.onNode(hasText(text) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
-
     @Test
     fun `a film is deleted once confirmed, and not when kept`() {
         show(Screen.Movies())
         options("Big Buck Bunny", "Delete…")
-        click("Delete…")
+        compose.click("Delete…")
         compose.waitForText("Delete “Big Buck Bunny” from the Plex server?", stepMs = 50)
         // The safe answer has the remote.
         compose.waitAdvancingClock { "Keep it" in compose.focusedText() }
-        click("Keep it")
+        compose.click("Keep it")
         // Back to the options, on Delete… again.
         compose.waitForFocus("Delete…")
         assertTrue(plex.deleted.isEmpty())
 
         // Back on the question also goes back to the options (the owner, 2026-11-26).
-        click("Delete…")
+        compose.click("Delete…")
         compose.waitForText("Keep it", stepMs = 50)
         compose.backOnPanel()
         compose.waitForFocus("Delete…")
         assertTrue(plex.deleted.isEmpty())
 
-        click("Delete…")
+        compose.click("Delete…")
         compose.waitForText("Keep it", stepMs = 50)
-        click("Delete")
+        compose.click("Delete")
         compose.waitAdvancingClock(stepMs = 50) {
             plex.deleted == listOf("11") && runBlocking { app.container.db.vod().movie(source, 11) } == null
         }
@@ -114,14 +113,14 @@ class DeleteUiTest {
         show(Screen.SeriesDetails(source, 21))
         options("Second", "◀ Never ▶")
         // Stepped twice: saved once the remote rests on it.
-        click("◀ Never ▶")
-        click("◀ After a day ▶")
+        compose.click("◀ Never ▶")
+        compose.click("◀ After a day ▶")
         compose.waitForText("◀ After a week ▶", stepMs = 50)
         compose.waitAdvancingClock(stepMs = 100) { plex.autoDelete["21"] == 7 }
 
-        click("Delete…")
+        compose.click("Delete…")
         compose.waitForText("Keep it", stepMs = 50)
-        click("Delete")
+        compose.click("Delete")
         compose.waitAdvancingClock(stepMs = 50) { plex.deleted == listOf("212") }
         compose.waitAdvancingClock(stepMs = 50) { compose.onAllNodes(hasText("Second")).fetchSemanticsNodes().isEmpty() }
         // The series' counts follow: one episode, unwatched.
@@ -144,9 +143,9 @@ class DeleteUiTest {
         runBlocking { app.container.vod.sync(app.container.db.playlists().get(source)!!) }
         seriesPage()
         options("Pilot", "Delete…")
-        click("Delete…")
+        compose.click("Delete…")
         compose.waitForText("Keep it", stepMs = 50)
-        click("Delete")
+        compose.click("Delete")
         // As a real server does, the series went with its last episode: no "server returned 404", but back to the grid.
         compose.waitAdvancingClock(stepMs = 50) { series() == null }
         compose.waitAdvancingClock(stepMs = 50) { compose.onAllNodes(hasText("Pilot")).fetchSemanticsNodes().isEmpty() }
@@ -158,9 +157,9 @@ class DeleteUiTest {
     fun `a series is deleted from the grid with all its episodes, once confirmed`() {
         show(Screen.Series())
         options("Test Show", "Delete the series…")
-        click("Delete the series…")
+        compose.click("Delete the series…")
         compose.waitForText("Delete “Test Show” and all 2 of its episodes from the Plex server?", stepMs = 50)
-        click("Delete")
+        compose.click("Delete")
         compose.waitAdvancingClock(stepMs = 50) { plex.deleted == listOf("21") && series() == null }
     }
 
@@ -170,14 +169,14 @@ class DeleteUiTest {
         seriesPage()
         compose.waitForText("This series has no episodes. Do you want to delete it from the Plex server?", stepMs = 50)
         // It asks first, as every delete does: kept, nothing is deleted.
-        click("Delete the series")
+        compose.click("Delete the series")
         compose.waitForText("Keep it", stepMs = 50)
-        click("Keep it")
+        compose.click("Keep it")
         compose.waitForText("Delete the series", stepMs = 50)
         assertTrue(plex.deleted.isEmpty())
-        click("Delete the series")
+        compose.click("Delete the series")
         compose.waitForText("Keep it", stepMs = 50)
-        click("Delete")
+        compose.click("Delete")
         compose.waitAdvancingClock(stepMs = 50) { plex.deleted == listOf("21") && series() == null }
         compose.waitAdvancingClock(stepMs = 50) { compose.onAllNodes(hasText("Test Show")).fetchSemanticsNodes().isEmpty() }
     }
@@ -186,12 +185,12 @@ class DeleteUiTest {
     fun `a film deleted from its page goes back to the grid, with the remote on a poster`() {
         show(Screen.Movies())
         compose.waitForText("Big Buck Bunny", stepMs = 50)
-        click("Big Buck Bunny")
+        compose.click("Big Buck Bunny")
         compose.waitForText("More…", stepMs = 50)
         options("Play", "Delete…")
-        click("Delete…")
+        compose.click("Delete…")
         compose.waitForText("Keep it", stepMs = 50)
-        click("Delete")
+        compose.click("Delete")
         compose.waitAdvancingClock(stepMs = 50) { "Sintel" in compose.focusedText() }
         assertEquals(listOf("11"), plex.deleted)
     }
@@ -201,7 +200,7 @@ class DeleteUiTest {
         val navigator = navigators.new(Screen.Movies())
         compose.setContent { MyPlexTheme { NavHost(navigator) { ScreenContent(it) } } }
         compose.waitForText("Big Buck Bunny", stepMs = 50)
-        click("Big Buck Bunny")
+        compose.click("Big Buck Bunny")
         compose.waitForText("More…", stepMs = 50)
         compose.runOnIdle { navigator.pop() }
         compose.waitAdvancingClock(stepMs = 50) { "Big Buck Bunny" in compose.focusedText() }
@@ -214,7 +213,7 @@ class DeleteUiTest {
     fun `an episode's description is in its options`() {
         show(Screen.SeriesDetails(source, 21))
         options("Second", "Episode description")
-        click("Episode description")
+        compose.click("Episode description")
         compose.waitForText("Colour bars, one more time.", stepMs = 50)
     }
 

@@ -169,7 +169,6 @@ class PersonPageUiTest {
         show(Screen.MovieDetails(source, BoardTitles.FILM.toLong()))
         compose.waitForFilmPage()
         compose.click("More…")
-        compose.waitForEnabled("Cast and crew")
         compose.click("Cast and crew")
         // A writer: no part in the film, so no "… in The Long Harbour". Below the panel's fold.
         scrollPanelTo("Paul Okafor")

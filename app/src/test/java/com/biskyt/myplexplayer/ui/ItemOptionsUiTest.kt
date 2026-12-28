@@ -3,10 +3,7 @@ package com.biskyt.myplexplayer.ui
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.biskyt.myplexplayer.ItemOptionsActivity
@@ -20,6 +17,7 @@ import com.biskyt.myplexplayer.data.db.WatchProgressEntity
 import com.biskyt.myplexplayer.testutil.FakePlex
 import com.biskyt.myplexplayer.testutil.TestApp
 import com.biskyt.myplexplayer.testutil.addSyncedHomePlex
+import com.biskyt.myplexplayer.testutil.click
 import com.biskyt.myplexplayer.testutil.createUiEmptyComposeRule
 import com.biskyt.myplexplayer.testutil.plexChannel
 import com.biskyt.myplexplayer.testutil.waitAdvancingClock
@@ -84,8 +82,6 @@ class ItemOptionsUiTest {
 
     private fun options(key: String = LauncherSync.cardKey(film)) = ActivityScenario.launch<ItemOptionsActivity>(request(key))
 
-    private fun tap(text: String) = compose.onNode(hasText(text) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
-
     /** Closed: finishing (Robolectric does not go on to destroy it). */
     private fun ActivityScenario<ItemOptionsActivity>.waitClosed() = compose.waitAdvancingClock(50) {
         var finishing = false
@@ -108,7 +104,7 @@ class ItemOptionsUiTest {
     fun `Remove takes the film off Continue watching, and the options close`() {
         options().use {
             compose.waitForText("Remove from Continue watching")
-            tap("Remove from Continue watching")
+            compose.click("Remove from Continue watching")
             it.waitClosed()
             // Taken off Continue watching, a title keeps its place.
             compose.waitAdvancingClock(50) { runBlocking { app.container.vod.progress(pid, VOD_MOVIE, 11) }?.carryOnAt == null }
@@ -120,7 +116,7 @@ class ItemOptionsUiTest {
     fun `Resume plays it in the app, as the card does, and the options close`() {
         options().use {
             compose.waitForText("Resume")
-            tap("Resume")
+            compose.click("Resume")
             it.waitClosed()
         }
         val opened = shadowOf(app).nextStartedActivity
@@ -139,7 +135,7 @@ class ItemOptionsUiTest {
         options("$pid:${plexChannel("1")}").use {
             compose.waitForText("Remove from favourites")
             assertFalse("the launcher cannot show a card moving", shown("Move"))
-            tap("Remove from favourites")
+            compose.click("Remove from favourites")
             it.waitClosed()
         }
         compose.waitAdvancingClock(50) { runBlocking { plexChannel("1") !in app.container.channels.favouriteOrder(pid) } }
@@ -150,7 +146,7 @@ class ItemOptionsUiTest {
         options(LauncherSync.pageKey(pid, LauncherTarget.MOVIE_PAGE, 11)).use {
             compose.waitForText("Remove from favourites")
             assertFalse(shown("Move"))
-            tap("Remove from favourites")
+            compose.click("Remove from favourites")
             it.waitClosed()
         }
         compose.waitAdvancingClock(50) { runBlocking { app.container.vod.favouriteCard(pid, CAT_MOVIE, 11) } == null }
@@ -160,7 +156,7 @@ class ItemOptionsUiTest {
     fun `a recently added series' card has Home's options for it, and Add to favourites works`() {
         options(LauncherSync.pageKey(pid, LauncherTarget.SERIES_PAGE, 21)).use {
             compose.waitForText("Add to favourites")
-            tap("Add to favourites")
+            compose.click("Add to favourites")
             // As on Home, the options stay open, with the option turned round.
             compose.waitAdvancingClock(50) { runBlocking { app.container.vod.favouriteCard(pid, CAT_SERIES, 21) } != null }
             compose.waitForText("Remove from favourites")

@@ -2,14 +2,11 @@ package com.biskyt.myplexplayer.ui
 
 import androidx.compose.runtime.remember
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
 import com.biskyt.myplexplayer.data.ChannelFilter
@@ -17,11 +14,11 @@ import com.biskyt.myplexplayer.testutil.FakePlex
 import com.biskyt.myplexplayer.testutil.Navigators
 import com.biskyt.myplexplayer.testutil.TestApp
 import com.biskyt.myplexplayer.testutil.addSyncedHomePlex
+import com.biskyt.myplexplayer.testutil.click
 import com.biskyt.myplexplayer.testutil.createUiComposeRule
 import com.biskyt.myplexplayer.testutil.focusedText
 import com.biskyt.myplexplayer.testutil.idleFrames
 import com.biskyt.myplexplayer.testutil.waitAdvancingClock
-import com.biskyt.myplexplayer.testutil.waitForEnabled
 import com.biskyt.myplexplayer.testutil.waitForText
 import com.biskyt.myplexplayer.ui.common.RecordingToasts
 import com.biskyt.myplexplayer.ui.theme.MyPlexTheme
@@ -72,12 +69,6 @@ class RecordUiTest {
         compose.idleFrames()
     }
 
-    private fun choose(text: String) {
-        // Greyed out in its place until the recordings are read.
-        compose.waitForEnabled(text)
-        compose.onNode(hasText(text) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
-    }
-
     private fun marked(description: String) =
         compose.onAllNodes(hasContentDescription(description), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
@@ -85,7 +76,7 @@ class RecordUiTest {
     fun `the Record button opens the options, Record series records new airings, and the guide marks it`() {
         guide()
         press(Key.MediaRecord)
-        choose("Record series")
+        compose.click("Record series")
         compose.waitAdvancingClock(50) { plex.rules.isNotEmpty() }
         val rule = plex.rules.single()
         assertEquals(2, rule.type)
@@ -98,9 +89,9 @@ class RecordUiTest {
         press(Key.MediaRecord)
         compose.waitForText("Stop recording the series", stepMs = 50)
         assertTrue(compose.onAllNodes(hasText("Record series")).fetchSemanticsNodes().isEmpty())
-        choose("Stop recording the series")
+        compose.click("Stop recording the series")
         // It asks first, as every delete does.
-        choose("Stop recording")
+        compose.click("Stop recording")
         compose.waitAdvancingClock(50) { plex.rules.isEmpty() && !marked("Series set to record") }
     }
 
@@ -108,15 +99,15 @@ class RecordUiTest {
     fun `Record sets this airing alone to record, and Cancel this recording removes it`() {
         guide()
         press(Key.MediaRecord)
-        choose("Record")
+        compose.click("Record")
         compose.waitAdvancingClock(50) { plex.rules.isNotEmpty() }
         assertEquals(4, plex.rules.single().type)
         assertEquals("true", plex.rules.single().prefs["oneShot"])
         compose.waitAdvancingClock(50) { marked("Set to record") }
 
         press(Key.MediaRecord)
-        choose("Cancel this recording")
-        choose("Cancel the recording")
+        compose.click("Cancel this recording")
+        compose.click("Cancel the recording")
         compose.waitAdvancingClock(50) { plex.rules.isEmpty() && !marked("Set to record") }
     }
 
@@ -124,16 +115,16 @@ class RecordUiTest {
     fun `Cancel this recording asks first, and Keep it cancels nothing`() {
         guide()
         press(Key.MediaRecord)
-        choose("Record")
+        compose.click("Record")
         compose.waitAdvancingClock(50) { plex.rules.isNotEmpty() && marked("Set to record") }
 
         press(Key.MediaRecord)
-        choose("Cancel this recording")
+        compose.click("Cancel this recording")
         compose.waitAdvancingClock(50) {
             compose.onAllNodes(hasText("Cancel the recording of", substring = true)).fetchSemanticsNodes().isNotEmpty()
         }
         assertEquals(1, plex.rules.size)
-        choose("Keep it")
+        compose.click("Keep it")
         compose.idleFrames()
         assertEquals(1, plex.rules.size)
         assertTrue(marked("Set to record"))
@@ -174,7 +165,7 @@ class RecordUiTest {
         plex.recordingRefused = true
         guide()
         press(Key.MediaRecord)
-        choose("Record")
+        compose.click("Record")
         // (The notice shows in the app's corner, which this test doesn't draw.)
         compose.waitAdvancingClock(50) { app.container.notices.current.value != null }
         assertEquals("Only the server's owner can record", app.container.notices.current.value?.detail)

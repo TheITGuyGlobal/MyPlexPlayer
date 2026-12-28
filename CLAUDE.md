@@ -902,6 +902,8 @@ See also:
   - **A slow server in a test:** hold FakePlex's reply (`sectionsHeld`, `guideHeld`, `metadataHeld`) and let it go when
     the test is ready, in place of a delay in milliseconds. `FakePlex.close()` lets held replies go, and it throws a
     fault of the fake itself. Such a fault gave the app no answer before, and one test waited 60 s for it.
+  - **A greyed-out option in a test:** an option can be greyed out until the server or TMDB answers, and a click on it
+    does nothing. Use the shared `click(text)` (testutil/DetailPages.kt), which waits until the option can be used.
   - **A panel is its own window:** `SidePanel` dialogs are separate windows. Send keys to the right root (`onAllNodes(isRoot())`).
   - **Thread dumps on timeout:** `otherThreads()` in UiWait.kt dumps the other threads when a wait times out.
   - **Images on two threads at once abort the test JVM** (exit 134, "JniConstants … Class not found: java/nio/…"):

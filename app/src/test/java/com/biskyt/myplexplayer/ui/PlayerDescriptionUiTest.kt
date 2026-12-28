@@ -1,19 +1,15 @@
 package com.biskyt.myplexplayer.ui
 
 import androidx.compose.runtime.remember
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import com.biskyt.myplexplayer.testutil.FakePlex
 import com.biskyt.myplexplayer.testutil.Navigators
 import com.biskyt.myplexplayer.testutil.TestApp
 import com.biskyt.myplexplayer.testutil.addSyncedHomePlex
+import com.biskyt.myplexplayer.testutil.click
 import com.biskyt.myplexplayer.testutil.createUiComposeRule
 import com.biskyt.myplexplayer.testutil.waitAdvancingClock
-import com.biskyt.myplexplayer.testutil.waitForEnabled
 import com.biskyt.myplexplayer.testutil.waitForText
 import com.biskyt.myplexplayer.ui.common.ItemAction
 import com.biskyt.myplexplayer.ui.common.formatDate
@@ -64,8 +60,7 @@ class PlayerDescriptionUiTest {
     fun `More shows the episode's description over the player, with when it was first shown`() {
         playPilot("The crew meet for the first time.", aired = "2014-06-26")
         compose.runOnIdle { vm.sheet = PlaybackViewModel.Sheet.MORE }
-        compose.waitForEnabled("Episode description")
-        compose.onNode(hasText("Episode description") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+        compose.click("Episode description")
         compose.waitForText("The crew meet for the first time.")
         compose.waitForText("First shown ${formatDate(LocalDate.of(2014, 6, 26))}")
         compose.waitForText("Test Show")
