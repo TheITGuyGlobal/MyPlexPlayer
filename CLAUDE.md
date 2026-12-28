@@ -706,6 +706,9 @@ touch. It's written in Kotlin with Compose for TV, Media3/ExoPlayer and Room.
     in the update status) does not apply either: a Plex update has no single list download.
   - 1.41.0 (`7c1c214`; merge `9d45cfe`) does not apply. This app has no channel More info or Channel info, one Live TV
     category for each server, and no `ChannelOptionsPanel`.
+  - 1.67.5 (merge `5f07871`), 1.67.6 (merge `2dfe8e5`), 1.68.0 (merge `f6bb081`), 1.69.0 (merge `a3779b1`) and 1.69.1
+    (merge `bbef114`) do not apply: Xtream seasons, catch-up, the playlists' sync between TVs and proxies. 1.69.0's
+    update at a switch only when it is due (12 hours) was here already (`isStale`).
   - Since 1.8.17: 1.8.19's check of core against the app's minSdk (`ed35402`, Animal Sniffer; its Xtream date fix
     doesn't apply). 1.8.18, 1.8.20, 1.9.x (parental controls), 1.10.x and 1.12.0 (sync between TVs through Google
     Drive: Plex keeps play state itself) and 1.11.0's proxy per playlist don't apply. 1.11.0's external IP next to the
@@ -764,6 +767,10 @@ See also:
   APK, an edit or a submission, and never add a new APK file or a new submission, unless the owner approves it first.
   If the Amazon upload cannot replace the APK or cannot submit, stop and tell the owner. Amazon's review is slow and
   needs many emails with its support.
+  - **Send each release to Amazon too** (the owner, 2026-12-27: "always release to Amazon in the same way as you did last
+    time"): once the GitHub release is out, start `amazon-upload.yml` on `main` with input `tag`, which replaces the APK
+    and submits it. This is the approval for that way only. If the run stops (for example, the last submission is still
+    in review), change nothing at Amazon and tell the owner.
 - **Only the app's own text is translated**: see **Languages** below.
 - **Release notes are English only**, on GitHub and in Play's "What's new" (translated Play notes: not worth the work).
 - **Release notes are short** (the owner, 2026-10-27, again 2026-11-14): a bullet list, one brief sentence per change
@@ -884,6 +891,9 @@ See also:
   - **Waits:** go through `waitAdvancingClock(stepMs)` in `testutil/UiWait.kt`, because the main looper is paused. Use step 0 to run due work, and a step greater than 0 when delayed work (debounces, timeouts) must happen.
   - **Settings start from defaults:** the settings DataStore is process-wide, so `TestApp` and `PlainApp` reset it when
     each test ends. A test sets only what differs from the defaults (in its `setUp`).
+  - **Pictures do not pass from test to test:** `TestApp.onTerminate` resets Coil's process-wide loader last (as
+    MyTVPlayer does). Its cache keeps a picture by the server's address and port, and a later FakePlex can get the port
+    of an earlier one.
   - **A panel is its own window:** `SidePanel` dialogs are separate windows. Send keys to the right root (`onAllNodes(isRoot())`).
   - **Thread dumps on timeout:** `otherThreads()` in UiWait.kt dumps the other threads when a wait times out.
   - **Images on two threads at once abort the test JVM** (exit 134, "JniConstants … Class not found: java/nio/…"):
@@ -1004,6 +1014,9 @@ See also:
 - **Skip intro and credits** (0.8.0): markers come only with `includeMarkers=1` (`PlexClient.item(…, markers = true)`,
   asked for by playback only). When a pill shows and when a skip is due is core's `skipPill` (ROADMAP's rules); an
   automatic skip happens only when playback played on into it, so seeking into an intro offers the pill instead.
+  An automatic skip always comes `autoSkipWaitSec` after the marker's start, whatever the countdown (the owner,
+  2026-12-28, 1.37.0: "Wait before a skip" in Settings › Playback, 0 to 10 s, 3 at first, for intros and credits, as the
+  markers are not always accurate). The row shows only while an automatic skip is on.
   OK skips through `skipKeys` in VodPlayerScreen, kept out of the player code shared with MyTVPlayer.
 - **Deleting** (0.10.0, docs/plex-api.md row 19): whether a server allows it is one server setting
   (`allowMediaDeletion` in `/`), asked once per source and again after each sync; a show's "Delete episodes after
@@ -1180,7 +1193,7 @@ These are built in already (or planned, for the Plex ones). Keep them when chang
   from the guide linked in RELEASING.md and the text and files in `store/`. Play upload is set up (the owner,
   2026-11-06): the `PLAY_SERVICE_ACCOUNT_JSON` organisation secret holds MyTVPlayer's service account, which has "Release apps to
   testing tracks" for this app. Each release uploads to Play's closed testing; 1.3.1 was the first, with
-  `play-upload.yml`. Production is promoted by hand in Play Console. Amazon updates go with the Amazon upload workflow (`amazon-upload.yml`, see RELEASING.md), not yet run by the release. User-facing text never says "provider":
+  `play-upload.yml`. Production is promoted by hand in Play Console. Amazon updates go with the Amazon upload workflow (`amazon-upload.yml`, see RELEASING.md), started after each release. User-facing text never says "provider":
   a Plex server is the user's own (the owner, 2026-11-01).
 - **Emulator smoke tests** on CI for pull requests (`.github/workflows/emulator.yml`: Android TV 7.1, Android TV 9 and Google TV 16).
   Tests live in `app/src/androidTest`; every build type adds an x86/x86_64 ABI only with `-PemulatorAbi=<arch>`.

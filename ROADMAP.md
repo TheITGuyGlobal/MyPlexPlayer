@@ -71,10 +71,10 @@ Each step is its own pull request.
 - **Skip intro (and credits):** done in 0.8.0. Plex marks a title's intro and credits (`includeMarkers=1` on a title's metadata
   gives its Marker list), as Plezy uses. As the owner set it out:
   - **Settings:** auto skip intro, and auto skip credits, each Off or a delay of 0 to 10 seconds (default 3 for intros; credits Off, 0.8.1).
-  - **The delay counts down on a Skip pill:** it appears *delay* seconds before the skip, which happens 2 seconds
-    after the marker's start (markers can be a little early), so with 3 the pill shows 1 second before the marker and
-    skips 2 seconds after it, and with 5, 3 seconds before. Under 2 seconds the margin after the marker shrinks to the
-    delay: with 0 the skip is exactly at the marker, with no pill before it.
+  - **The skip waits after the marker's start** (markers can be a little early): "Wait before a skip", 0 to 10 seconds
+    for both, 3 at first (the owner, 2026-12-28, 1.37.0; it was always 2 seconds, or less with a short delay).
+  - **The delay counts down on a Skip pill:** it appears *delay* seconds before the skip. So with a delay of 3 and a
+    wait of 3, the pill shows as the marker starts, and with a delay of 5, 2 seconds before it. With 0 there is no pill.
   - **OK on the pill skips at once** (to the marker's end); **Back cancels** the automatic skip.
   - With auto skip off: a Skip pill while the intro or credits play, skipping only when pressed.
 - **Dolby Vision with HDR10+:** done in 0.3.2 (HDR10+ switched off for Dolby Vision decoders; port to MyTVPlayer).

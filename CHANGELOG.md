@@ -2,6 +2,11 @@
 
 Each version's section becomes its GitHub release notes, so it is written for the people using the app.
 
+## 1.37.0
+- You can set how many seconds to wait before an intro or credits are skipped.
+- The wait is 3 seconds at first. Change it in Settings › Playback, "Wait before a skip".
+- The settings are now called "Skip intros" and "Skip credits".
+
 ## 1.36.0
 - A series page shows its seasons and episodes as labels, such as "3 / 6 seasons".
 - Each season shows its episode count, and its button shows how many are unwatched.

@@ -5,11 +5,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performKeyPress
 import androidx.compose.ui.test.pressKey
 import androidx.test.core.app.ApplicationProvider
+import com.biskyt.myplexplayer.data.Settings
 import com.biskyt.myplexplayer.testutil.Navigators
 import com.biskyt.myplexplayer.testutil.TestApp
 import com.biskyt.myplexplayer.testutil.createUiComposeRule
@@ -62,6 +64,22 @@ class SettingsKeysUiTest {
         press(Key.DirectionCenter)
         compose.waitAdvancingClock { skipBack() == 10 }
         compose.waitForText("10 s")
+    }
+
+    @Test
+    fun `the wait before a skip can change, and shows only while something skips by itself`() {
+        val settings = app.container.settings
+        val navigator = navigators.new(Screen.PlaybackSettings)
+        compose.setContent { MyPlexTheme { NavHost(remember { navigator }) { ScreenContent(it) } } }
+        compose.waitForText("Skip back")
+        repeat(4) { press(Key.DirectionDown) } // past Skip forward, Skip intros and Skip credits
+        compose.waitForText("Wait before a skip")
+        press(Key.DirectionRight)
+        compose.waitAdvancingClock { runBlocking { settings.current().autoSkipWaitSec } == 4 }
+        runBlocking { settings.update { it.copy(autoSkipIntroSec = Settings.AUTO_SKIP_OFF) } }
+        compose.waitAdvancingClock { compose.onAllNodesWithText("Wait before a skip").fetchSemanticsNodes().isEmpty() }
+        runBlocking { settings.update { it.copy(autoSkipCreditsSec = 0) } }
+        compose.waitForText("Wait before a skip")
     }
 
     @Test

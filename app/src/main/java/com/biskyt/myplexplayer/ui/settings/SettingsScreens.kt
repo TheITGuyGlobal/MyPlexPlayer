@@ -233,6 +233,14 @@ fun PlaybackSettingsScreen() {
                 vm.update { it.copy(autoSkipCreditsSec = autoSkipSteps.cycle(it.autoSkipCreditsSec, d)) }
             }
         }
+        // For both rows above: with both off, nothing skips by itself.
+        if (s.autoSkipIntroSec != Settings.AUTO_SKIP_OFF || s.autoSkipCreditsSec != Settings.AUTO_SKIP_OFF) {
+            item {
+                AutoSkipRow(R.string.settings_auto_skip_wait, R.string.settings_auto_skip_wait_help, s.autoSkipWaitSec) { d ->
+                    vm.update { it.copy(autoSkipWaitSec = autoSkipSeconds.cycle(it.autoSkipWaitSec, d)) }
+                }
+            }
+        }
         item {
             SettingRow(
                 stringResource(R.string.settings_passthrough),
@@ -370,10 +378,12 @@ private fun LayoutRow() {
     )
 }
 
-/** Off, then 0 to 10 seconds. */
-private val autoSkipSteps = listOf(Settings.AUTO_SKIP_OFF) + (0..10)
+private val autoSkipSeconds = (0..10).toList()
 
-/** An automatic skip's delay: Off, or the seconds its pill counts down. */
+/** Off, then 0 to 10 seconds. */
+private val autoSkipSteps = listOf(Settings.AUTO_SKIP_OFF) + autoSkipSeconds
+
+/** An automatic skip's delay (Off, or the seconds its pill counts down), or its wait after the marker's start. */
 @Composable
 private fun AutoSkipRow(title: Int, help: Int, sec: Int, step: (Int) -> Unit) {
     val label = when (sec) {

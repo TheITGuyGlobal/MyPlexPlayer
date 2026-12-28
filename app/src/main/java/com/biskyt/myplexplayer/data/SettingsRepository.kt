@@ -75,6 +75,8 @@ data class Settings(
      * here and in backups, so the 3 that 0.8.0 saved with every setting isn't read as chosen.
      */
     @SerialName("autoSkipCreditsAfterSec") val autoSkipCreditsSec: Int = AUTO_SKIP_OFF,
+    /** Seconds an automatic skip waits after the start of the intro or credits (the owner, 2026-12-28: their markers can be early). */
+    val autoSkipWaitSec: Int = 3,
     /** Show in the top bar whether Android reports a VPN (see VpnMonitor). */
     val warnVpn: Boolean = false,
 
@@ -117,6 +119,7 @@ class SettingsRepository(private val context: Context) {
         val backdrop = intPreferencesKey("backdrop_level")
         val autoSkipIntro = intPreferencesKey("auto_skip_intro")
         val autoSkipCredits = intPreferencesKey("auto_skip_credits_after")
+        val autoSkipWait = intPreferencesKey("auto_skip_wait")
         val warnVpn = booleanPreferencesKey("warn_vpn")
         val launcherRows = booleanPreferencesKey("launcher_rows")
         val showIp = booleanPreferencesKey("show_external_ip")
@@ -175,6 +178,7 @@ class SettingsRepository(private val context: Context) {
             backdropLevel = BackdropLevel.valid(valueOr(K.backdrop, d.backdropLevel)),
             autoSkipIntroSec = valueOr(K.autoSkipIntro, d.autoSkipIntroSec),
             autoSkipCreditsSec = valueOr(K.autoSkipCredits, d.autoSkipCreditsSec),
+            autoSkipWaitSec = valueOr(K.autoSkipWait, d.autoSkipWaitSec),
             warnVpn = valueOr(K.warnVpn, d.warnVpn),
             launcherRows = valueOr(K.launcherRows, d.launcherRows),
             showExternalIp = valueOr(K.showIp, d.showExternalIp),
@@ -214,6 +218,7 @@ class SettingsRepository(private val context: Context) {
             prefs[K.backdrop] = s.backdropLevel
             prefs[K.autoSkipIntro] = s.autoSkipIntroSec
             prefs[K.autoSkipCredits] = s.autoSkipCreditsSec
+            prefs[K.autoSkipWait] = s.autoSkipWaitSec
             prefs[K.warnVpn] = s.warnVpn
             prefs[K.launcherRows] = s.launcherRows
             prefs[K.showIp] = s.showExternalIp

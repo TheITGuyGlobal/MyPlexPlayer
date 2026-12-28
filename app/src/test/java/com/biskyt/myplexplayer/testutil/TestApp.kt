@@ -1,6 +1,8 @@
 package com.biskyt.myplexplayer.testutil
 
 import android.os.SystemClock
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
 import com.biskyt.myplexplayer.MyPlexApp
 import com.biskyt.myplexplayer.launcher.LauncherRows
 import com.biskyt.myplexplayer.launcher.LauncherWriter
@@ -53,6 +55,7 @@ class TestApp : MyPlexApp() {
      * shared by the whole run: a test's syncs and queries left running would hold them up in the next test (seen as a
      * Room query that never answers, now and then, on busy runners).
      */
+    @OptIn(DelicateCoilApi::class)
     override fun onTerminate() {
         try {
             stopMainThreadEffects()
@@ -64,6 +67,11 @@ class TestApp : MyPlexApp() {
             runMainLooperDown()
             container.db.close()
         } finally {
+            // The image loader is process-wide, with its picture cache: the next test's app makes its own. A cached picture
+            // is kept by its server's address, and a later fake server can get the port of an earlier one: a picture that
+            // must not load can then come from the cache (reproduced for PhoneDetailFrameUiTest). Last, as work that
+            // still runs above can ask for the loader, which makes a new one.
+            SingletonImageLoader.reset()
             try {
                 resetSettings(this)
             } finally {

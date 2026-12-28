@@ -10,7 +10,8 @@ The steps:
    the run stops and changes nothing more: it never uploads a new file or deletes an APK (the owner, 2026-12-03: a
    new file means a new review, with emails to Amazon's support). Tell the owner, who decides what to do.
 4. Puts the notes in the "Recent changes" of every English listing.
-5. Commits the edit, which sends it to Amazon's review. --no-submit leaves the edit open, to check in the console.
+5. Prints the devices that Amazon offers the APK to. It only reads them: the list is changed in the console.
+6. Commits the edit, which sends it to Amazon's review. --no-submit leaves the edit open, to check in the console.
 An edit that is open already is used only with --use-open-edit: it can hold changes made by hand in the console. A
 second run with --use-open-edit submits an edit that an earlier --no-submit run left open.
 Every PUT and the commit send the ETag of the item they change (If-Match), as the API asks.
@@ -66,6 +67,20 @@ def listing_languages(reply):
     if isinstance(reply, dict):
         return list(reply)
     return [item.get("language", "") for item in reply or [] if isinstance(item, dict)]
+
+
+def print_devices(edits, token):
+    """Prints each Amazon device with its status, and the reason when Amazon gives one. A failure does not stop the run."""
+    try:
+        for apk in call("GET", f"{edits}/apks", token)[0] or []:
+            targeting = call("GET", f"{edits}/apks/{apk['id']}/targeting", token)[0] or {}
+            print(f"The devices of versionCode {apk.get('versionCode')}:")
+            for device in targeting.get("amazonDevices") or []:
+                reason = device.get("reason")
+                print(f"  {device.get('name')}: {device.get('status')}{f' {json.dumps(reason)}' if reason else ''}")
+            print(f"  Other Android devices: {targeting.get('otherAndroidDevices')}")
+    except (SystemExit, Exception) as e:
+        print(f"The device list could not be read ({type(e).__name__}): check it in the Developer Console")
 
 
 def main():
@@ -138,6 +153,8 @@ def main():
             "If-Match": etag,
         })
         print(f"Recent changes set for {code}")
+
+    print_devices(edits, token)
 
     if not submit:
         print("The edit stays open (--no-submit): check it in the Developer Console")

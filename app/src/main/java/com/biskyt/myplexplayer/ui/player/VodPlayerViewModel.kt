@@ -577,7 +577,7 @@ class VodPlayerViewModel(c: AppContainer, appContext: Context, private val scree
         val markers = current?.stream?.plex?.markers
         val player = engine?.player
         if (markers.isNullOrEmpty() || player == null || error != null) return null
-        return skipPill(markers, player.currentPosition, fromMs) { m ->
+        return skipPill(markers, player.currentPosition, fromMs, settings.autoSkipWaitSec) { m ->
             val sec = if (m.type == PlexMarker.INTRO) settings.autoSkipIntroSec else settings.autoSkipCreditsSec
             sec.takeUnless { m in skipHandled || it == Settings.AUTO_SKIP_OFF }
         }

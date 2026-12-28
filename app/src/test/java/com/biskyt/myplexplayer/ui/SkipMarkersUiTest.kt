@@ -94,20 +94,31 @@ class SkipMarkersUiTest {
     }
 
     @Test
-    fun `the pill counts down, and the intro is skipped by itself 2 seconds in`() {
+    fun `the pill counts down, and the intro is skipped by itself 3 seconds in`() {
         playPilotWith("intro", endMs = 30_000)
+        compose.waitForText("Skip intro (3)")
+        seekTo(3_000)
+        compose.waitAdvancingClock(stepMs = 100) { vm.engine!!.player.currentPosition >= 30_000 }
+    }
+
+    @Test
+    fun `the skip waits as long as the setting says`() {
+        runBlocking { app.container.settings.update { it.copy(autoSkipWaitSec = 5) } }
+        playPilotWith("intro", endMs = 30_000)
+        seekTo(3_000)
         compose.waitForText("Skip intro (2)")
-        seekTo(2_000)
+        assertTrue("not skipped yet", position < 30_000)
+        seekTo(5_000)
         compose.waitAdvancingClock(stepMs = 100) { vm.engine!!.player.currentPosition >= 30_000 }
     }
 
     @Test
     fun `Back cancels the automatic skip, and leaves the pill to press`() {
         playPilotWith("intro", endMs = 30_000)
-        compose.waitForText("Skip intro (2)")
+        compose.waitForText("Skip intro (3)")
         compose.runOnUiThread { backDispatcher!!.onBackPressed() }
         compose.waitForText("Skip intro")
-        seekTo(2_000)
+        seekTo(3_000)
         compose.settle()
         assertTrue("not skipped", position < 30_000)
         assertFalse("still playing", compose.runOnIdle { vm.exit })
@@ -118,7 +129,7 @@ class SkipMarkersUiTest {
     @Test
     fun `the remote's Back cancels the automatic skip, not playback`() {
         playPilotWith("intro", endMs = 30_000)
-        compose.waitForText("Skip intro (2)")
+        compose.waitForText("Skip intro (3)")
         // Held a moment, as a real press is: it still only cancels.
         compose.sendKey(NativeKeyEvent.KEYCODE_BACK, NativeKeyEvent.ACTION_DOWN)
         compose.sendKey(NativeKeyEvent.KEYCODE_BACK, NativeKeyEvent.ACTION_DOWN, repeat = 1)
@@ -141,8 +152,8 @@ class SkipMarkersUiTest {
     fun `credits wait to be pressed, to start with`() {
         playPilotWith("credits", endMs = 600_000, final = true)
         compose.waitForText("Skip credits")
-        seekTo(1_000)
-        compose.settle() // a tick at 1 s, then playing on past 2 s
+        seekTo(2_500)
+        compose.settle() // a tick at 2.5 s, then playing on past 3 s
         seekTo(3_000)
         compose.settle()
         assertEquals("still the pilot", "Pilot", compose.runOnIdle { vm.subtitle }.substringAfterLast(" · "))
@@ -153,7 +164,7 @@ class SkipMarkersUiTest {
     @Test
     fun `skipping an episode's last credits closes the player, as its end does`() {
         playPilotWith("credits", endMs = 600_000, final = true, autoSec = 3)
-        compose.waitForText("Skip credits (2)")
+        compose.waitForText("Skip credits (3)")
         ok()
         compose.waitAdvancingClock(stepMs = 100) { vm.exit }
         assertEquals("not on to the next episode", "Pilot", compose.runOnIdle { vm.subtitle }.substringAfterLast(" · "))
