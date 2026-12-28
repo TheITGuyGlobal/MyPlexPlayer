@@ -7,8 +7,10 @@ import com.biskyt.myplexplayer.testutil.TestApp
 import com.biskyt.myplexplayer.testutil.addHomePlex
 import com.biskyt.myplexplayer.testutil.createUiComposeRule
 import com.biskyt.myplexplayer.testutil.idleFrames
+import com.biskyt.myplexplayer.testutil.metadataHeld
 import com.biskyt.myplexplayer.testutil.waitAdvancingClock
 import com.biskyt.myplexplayer.ui.Screen
+import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -42,11 +44,15 @@ class HiddenPlaybackTest {
 
     @Test
     fun `a film left while its details load stays stopped, and starts on coming back`() {
-        plex.metadataDelayMs = 1_500
+        // The details are asked for, and held until the app is left.
+        val details = CountDownLatch(1)
+        plex.metadataHeld = details
         val vm = VodPlayerViewModel(app.container, app, Screen.VodPlayer(source, 11))
         try {
+            compose.waitAdvancingClock { "/library/metadata/11" in plex.paths }
             vm.onAppHidden()
-            // Its details arrive (in real time) and the film is opened.
+            details.countDown()
+            // Its details arrive and the film is opened.
             compose.waitAdvancingClock { vm.engine?.player?.currentMediaItem != null }
             compose.idleFrames()
             assertEquals("nothing loading in the background", Player.STATE_IDLE, vm.engine!!.player.playbackState)

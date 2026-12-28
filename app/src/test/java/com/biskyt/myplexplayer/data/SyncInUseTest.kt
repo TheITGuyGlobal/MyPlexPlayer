@@ -5,6 +5,7 @@ import com.biskyt.myplexplayer.data.db.PlaylistEntity
 import com.biskyt.myplexplayer.testutil.FakePlex
 import com.biskyt.myplexplayer.testutil.TestApp
 import com.biskyt.myplexplayer.testutil.addHomePlex
+import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -59,7 +60,7 @@ class SyncInUseTest {
 
     @Test
     fun `switching to another server stops the old one's refresh`() = runBlocking {
-        inUse.sectionsDelayMs = 2_000
+        inUse.sectionsHeld = CountDownLatch(1)
         val old = c.sync.refresh(inUseId)
         withTimeout(10_000) { while ("/library/sections" !in inUse.paths) delay(10) }
         c.settings.update { it.copy(activePlaylistId = otherId) }

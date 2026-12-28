@@ -151,9 +151,6 @@ class FakePlex : AutoCloseable {
     /** Whether it has Live TV (a DVR and its guide), with [channels]. */
     @Volatile var liveTv = true
 
-    /** How long a title's details take to come (a slow server). See also [metadataHeld]. */
-    @Volatile var metadataDelayMs = 0L
-
     /** Live TV failing for now (500), as a server still starting up might. */
     @Volatile var liveTvFails = false
 
@@ -231,23 +228,25 @@ class FakePlex : AutoCloseable {
     /** The paths asked for, in order. */
     val paths: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
 
-    /** How long the library list (`/library/sections`) takes to come. Under 5 s: [close] waits that long at most. */
-    @Volatile var sectionsDelayMs = 0L
-
     /** Set, the library list (`/library/sections`) answers only once counted down, or after 30 s at most. */
     @Volatile var sectionsHeld: CountDownLatch? = null
 
     /** Set, the guide answers only once counted down (a slow server building it), or after 30 s at most. */
     @Volatile var guideHeld: CountDownLatch? = null
 
+    private val answers = Answers(::answer)
+
     init {
-        server.dispatcher = object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest): MockResponse = answer(request)
-        }
+        server.dispatcher = answers
         server.start()
     }
 
-    override fun close() = server.shutdown()
+    /** Lets every held request go first, as one would hold up the shutdown. Throws a fault in this fake (see [Answers]). */
+    override fun close() {
+        listOf(sectionsHeld, guideHeld, metadataHeld).forEach { it?.countDown() }
+        server.shutdown()
+        answers.fault?.let { throw AssertionError("A fault in FakePlex", it) }
+    }
 
     /** The TV library's shows (by newest episode, failing when [newestFails]). */
     private fun shows(request: RecordedRequest): MockResponse =
@@ -277,7 +276,7 @@ class FakePlex : AutoCloseable {
             path == "/" -> container { put("allowMediaDeletion", allowsDeletion) }.also { deletionAsked++ }
             LIBRARY.any(path::startsWith) -> libraryAnswer(path, request)
             path == "/hubs/continueWatching" -> {
-                val items = continueWatching.map { withState(byKey(it)!!) }
+                val items = continueWatching.mapNotNull(::byKey).map(::withState)
                 container { putJsonArray("Hub") { add(obj { put("Metadata", JsonArray(items)) }) } }
             }
             path == "/:/timeline" -> timeline(request)
@@ -331,7 +330,7 @@ class FakePlex : AutoCloseable {
         path == "/library/sections" -> container {
             sectionsHeld?.await(30, TimeUnit.SECONDS)
             putJsonArray("Directory") { libraries.forEach { add(section(it.key, it.type, it.title)) } }
-        }.setBodyDelay(sectionsDelayMs, java.util.concurrent.TimeUnit.MILLISECONDS)
+        }
         path.startsWith("/library/sections/") && path.endsWith("/all") -> when (library(path)?.type) {
             "movie" -> page(request, inLibrary(movies, request).filter { passesDateFilters(request, it) }.map(::withState))
             "show" -> shows(request)
@@ -346,7 +345,6 @@ class FakePlex : AutoCloseable {
         // One item, or several ("11,12"): those it has.
         path.startsWith("/library/metadata/") -> path.substringAfterLast('/').split(',').mapNotNull(::byKey)
             .takeIf { it.isNotEmpty() && metadataHeld?.await(30, TimeUnit.SECONDS) != false }?.let { items -> details(items, request) }
-            ?.setBodyDelay(metadataDelayMs, java.util.concurrent.TimeUnit.MILLISECONDS)
             ?: MockResponse().setResponseCode(404)
         else -> MockResponse().setResponseCode(404)
     }
@@ -699,12 +697,6 @@ class FakePlex : AutoCloseable {
         }
     }
 
-    private fun JsonObjectBuilder.stream(type: Int, codec: String, decision: String) {
-        put("streamType", type)
-        put("codec", codec)
-        put("decision", decision)
-    }
-
     /**
      * Marks [key] (a film, an episode, or a show or a season: its episodes) [watched] or not, as the server does: either way its
      * resume point goes, and a watched one leaves Continue Watching.
@@ -829,12 +821,13 @@ class FakePlex : AutoCloseable {
     }
 
     /**
-     * A progress report: kept, and as the server does, the resume point saved (and the title first on Continue
-     * Watching, in place of its series' other episode), or watched once past 90%.
+     * A progress report: refused for a title that is not here, else kept, and as the server does, the resume point saved
+     * (and the title first on Continue Watching, in place of its series' other episode), or watched once past 90%.
      */
     private fun timeline(request: RecordedRequest): MockResponse {
         val url = request.requestUrl!!
         val key = url.queryParameter("ratingKey")!!
+        if (byKey(key) == null) return MockResponse().setResponseCode(404)
         val time = url.queryParameter("time")!!.toLong()
         reports += listOf(key, url.queryParameter("state"), time.toString(), request.getHeader("X-Plex-Session-Identifier"))
         if (time >= url.queryParameter("duration")!!.toLong() * 9 / 10) {
@@ -848,12 +841,6 @@ class FakePlex : AutoCloseable {
         }
         lastViewedAt[key] = System.currentTimeMillis() / 1000
         return MockResponse()
-    }
-
-    private fun section(key: String, type: String, title: String) = obj {
-        put("key", key)
-        put("type", type)
-        put("title", title)
     }
 
     private fun pin() = obj {
@@ -1182,6 +1169,37 @@ private val PLAYABLE by lazy { fakeTs(60) }
  */
 private fun imageReply(bytes: ByteArray?): MockResponse =
     bytes?.let { MockResponse().setBody(okio.Buffer().write(it)) } ?: MockResponse().setResponseCode(404)
+
+/**
+ * Answers with [answer]. A fault in it gets an answer at once too (500), and FakePlex.close throws it: with no answer, the
+ * app would wait its whole read time-out (60 s) for one, and the test could still pass.
+ */
+private class Answers(private val answer: (RecordedRequest) -> MockResponse) : Dispatcher() {
+    @Volatile var fault: RuntimeException? = null
+        private set
+
+    override fun dispatch(request: RecordedRequest): MockResponse = try {
+        answer(request)
+    } catch (e: RuntimeException) {
+        // Not a fault when the app left before it sent the whole body (as when a test ends).
+        if (request.bodySize >= (request.getHeader("Content-Length")?.toLong() ?: 0)) fault = e
+        MockResponse().setResponseCode(500)
+    }
+}
+
+/** A library, as the server lists it. */
+private fun section(key: String, type: String, title: String) = buildJsonObject {
+    put("key", key)
+    put("type", type)
+    put("title", title)
+}
+
+/** What the server does with a stream: its [decision], "copy" or "transcode". */
+private fun JsonObjectBuilder.stream(type: Int, codec: String, decision: String) {
+    put("streamType", type)
+    put("codec", codec)
+    put("decision", decision)
+}
 
 private val metadataHolds = java.util.Collections.synchronizedMap(java.util.WeakHashMap<FakePlex, CountDownLatch>())
 

@@ -47,14 +47,14 @@ class PhoneFormTest {
         get(wrong).use { assertEquals(404, it.code) }
         val post = Request.Builder().url(wrong).post(FormBody.Builder().add("value", "x").build()).build()
         http.newCall(post).execute().use { assertEquals(404, it.code) }
-        assertNull(received.poll(200, TimeUnit.MILLISECONDS))
+        assertNull(received.poll()) // (the server passes a value on before it replies, so none is on its way)
     }
 
     @Test
     fun `a blank value is not passed on`() {
         val post = Request.Builder().url(form.url).post(FormBody.Builder().add("value", "   ").build()).build()
         http.newCall(post).execute().use { assertEquals(200, it.code) }
-        assertNull(received.poll(200, TimeUnit.MILLISECONDS))
+        assertNull(received.poll()) // (the server passes a value on before it replies, so none is on its way)
     }
 
     @Test
@@ -143,7 +143,7 @@ class PhoneFormTest {
     fun `a broken value, or a request too long, does not stop the server`() {
         val bad = Request.Builder().url(form.url).post(FormBody.Builder().addEncoded("value", "%zz").build()).build()
         http.newCall(bad).execute().use { assertEquals(200, it.code) }
-        assertNull(received.poll(200, TimeUnit.MILLISECONDS))
+        assertNull(received.poll()) // (the server passes a value on before it replies, so none is on its way)
         val huge = Request.Builder().url(form.url).header("X-Long", "a".repeat(20_000)).build()
         runCatching { http.newCall(huge).execute().close() }
         // Still serving.

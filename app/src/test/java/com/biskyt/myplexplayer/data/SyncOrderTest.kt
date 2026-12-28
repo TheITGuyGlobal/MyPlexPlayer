@@ -70,8 +70,6 @@ class SyncOrderTest {
     @After
     fun tearDown() {
         scope.cancel()
-        fake.guideHeld?.countDown() // else its request holds up the shutdown
-        fake.sectionsHeld?.countDown()
         fake.close()
         db.close()
     }
