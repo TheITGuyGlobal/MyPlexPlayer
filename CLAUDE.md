@@ -706,6 +706,9 @@ touch. It's written in Kotlin with Compose for TV, Media3/ExoPlayer and Room.
     in the update status) does not apply either: a Plex update has no single list download.
   - 1.41.0 (`7c1c214`; merge `9d45cfe`) does not apply. This app has no channel More info or Channel info, one Live TV
     category for each server, and no `ChannelOptionsPanel`.
+  - 1.67.5 (merge `5f07871`), 1.67.6 (merge `2dfe8e5`), 1.68.0 (merge `f6bb081`), 1.69.0 (merge `a3779b1`) and 1.69.1
+    (merge `bbef114`) do not apply: Xtream seasons, catch-up, the playlists' sync between TVs and proxies. 1.69.0's
+    update at a switch only when it is due (12 hours) was here already (`isStale`).
   - Since 1.8.17: 1.8.19's check of core against the app's minSdk (`ed35402`, Animal Sniffer; its Xtream date fix
     doesn't apply). 1.8.18, 1.8.20, 1.9.x (parental controls), 1.10.x and 1.12.0 (sync between TVs through Google
     Drive: Plex keeps play state itself) and 1.11.0's proxy per playlist don't apply. 1.11.0's external IP next to the
@@ -1011,8 +1014,9 @@ See also:
 - **Skip intro and credits** (0.8.0): markers come only with `includeMarkers=1` (`PlexClient.item(…, markers = true)`,
   asked for by playback only). When a pill shows and when a skip is due is core's `skipPill` (ROADMAP's rules); an
   automatic skip happens only when playback played on into it, so seeking into an intro offers the pill instead.
-  An automatic skip always comes 2 s after the marker's start, whatever the countdown (the owner, 2026-12-27, 1.36.1:
-  a countdown of 0 or 1 s skipped earlier, and the markers are not always accurate).
+  An automatic skip always comes `autoSkipWaitSec` after the marker's start, whatever the countdown (the owner,
+  2026-12-28, 1.37.0: "Wait before a skip" in Settings › Playback, 0 to 10 s, 3 at first, for intros and credits, as the
+  markers are not always accurate). The row shows only while an automatic skip is on.
   OK skips through `skipKeys` in VodPlayerScreen, kept out of the player code shared with MyTVPlayer.
 - **Deleting** (0.10.0, docs/plex-api.md row 19): whether a server allows it is one server setting
   (`allowMediaDeletion` in `/`), asked once per source and again after each sync; a show's "Delete episodes after

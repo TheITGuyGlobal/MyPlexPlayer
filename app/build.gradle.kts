@@ -17,7 +17,7 @@ android {
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = 36
         versionCode = 145
-        versionName = "1.36.1"
+        versionName = "1.37.0"
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
         // TV boxes and phones are ARM. The emulator runs on CI (x86 or x86_64) ask for their ABI too:
         // -PemulatorAbi=x86_64. This is for every build type, because the benchmark builds (benchmarkRelease and

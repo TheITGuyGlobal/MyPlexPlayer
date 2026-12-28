@@ -28,6 +28,8 @@
     <string name="settings_auto_skip_intro_help">Segundos que el botón Saltar cuenta antes; Atrás lo cancela. Desactivado: solo al pulsarlo.</string>
     <string name="settings_auto_skip_credits">Saltar créditos</string>
     <string name="settings_auto_skip_credits_help">Igual para los créditos: los últimos de un episodio pasan al siguiente; los de una película la terminan.</string>
+    <string name="settings_auto_skip_wait">Esperar antes de saltar</string>
+    <string name="settings_auto_skip_wait_help">Segundos desde el inicio de la intro o los créditos; el inicio marcado puede adelantarse.</string>
     <string name="settings_auto_skip_off">Desactivado</string>
     <string name="settings_passthrough">Passthrough de audio</string>
     <string name="settings_passthrough_help">Envía Dolby / DTS / Atmos a tu barra de sonido o TV para que lo decodifique. Desactívalo si no tienes sonido.</string>

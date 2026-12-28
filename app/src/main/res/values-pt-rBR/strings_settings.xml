@@ -28,6 +28,8 @@
     <string name="settings_auto_skip_intro_help">Segundos de contagem no botão Pular; Voltar cancela. Desativado: só ao apertar.</string>
     <string name="settings_auto_skip_credits">Pular créditos</string>
     <string name="settings_auto_skip_credits_help">O mesmo para os créditos: os finais de um episódio vão para o próximo; os de um filme o encerram.</string>
+    <string name="settings_auto_skip_wait">Esperar antes de pular</string>
+    <string name="settings_auto_skip_wait_help">Segundos após o início da abertura ou dos créditos; o início marcado pode vir adiantado.</string>
     <string name="settings_auto_skip_off">Desativado</string>
     <string name="settings_passthrough">Passthrough de áudio</string>
     <string name="settings_passthrough_help">Envia Dolby / DTS / Atmos para a soundbar ou TV decodificar. Desative se ficar sem som.</string>
