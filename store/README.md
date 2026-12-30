@@ -63,6 +63,9 @@ send the app name and the two descriptions too.
 
 The **Amazon upload** workflow does not send the screenshots. Change those in the Amazon Developer Console.
 
+The **Store text** workflow prints the text that both stores have now, and how it differs from `listing/`. It changes
+nothing. Do not start it while a release runs.
+
 ## Privacy policy
 
 `docs/privacy.html`, published with GitHub Pages at **https://theitguyglobal.github.io/MyPlexPlayer/privacy.html**.

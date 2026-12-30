@@ -1,0 +1,34 @@
+name: Store text
+
+# Prints the listing's text as Google Play and the Amazon Appstore have it now, and how it differs from store/listing.
+# It changes nothing in either store (.github/scripts/store-text.py). Start it from the Actions tab,
+# not while a release runs: Play keeps one open edit for each app, so the release's upload could fail.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Not at the same time as the Play listing workflow, for the same reason.
+concurrency:
+  group: play-listing
+  cancel-in-progress: false
+
+jobs:
+  text:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install the Google libraries
+        run: pip install --quiet google-auth==2.40.3 requests==2.32.4
+
+      - name: Print the text
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          AMAZON_CLIENT_ID: ${{ secrets.AMAZON_CLIENT_ID }}
+          AMAZON_CLIENT_SECRET: ${{ secrets.AMAZON_CLIENT_SECRET }}
+          AMAZON_APP_ID: ${{ secrets.AMAZON_APP_ID }}
+        run: python3 .github/scripts/store-text.py
