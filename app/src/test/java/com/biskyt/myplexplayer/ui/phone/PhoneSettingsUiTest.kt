@@ -8,10 +8,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
+import com.biskyt.myplexplayer.data.PicturePlace
 import com.biskyt.myplexplayer.data.db.CAT_MOVIE
 import com.biskyt.myplexplayer.testutil.FakePlex
 import com.biskyt.myplexplayer.testutil.Navigators
@@ -31,6 +34,7 @@ import com.biskyt.myplexplayer.ui.theme.TvCanvas
 import com.biskyt.myplexplayer.ui.theme.autoFindsTv
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -103,6 +107,21 @@ class PhoneSettingsUiTest {
         tapBack()
         compose.waitAdvancingClock(stepMs = 50) { navigator.current.screen == Screen.Settings }
         compose.waitForText("Appearance", stepMs = 50)
+    }
+
+    @Test
+    fun `Picture position goes from Middle to Top and back, and is saved`() {
+        fun place() = runBlocking { app.container.settings.current().picturePlace }
+        show(Screen.PlaybackSettings)
+        compose.waitForText("Skip back", stepMs = 50)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Picture position"))
+        compose.waitForText("◀ Middle ▶", stepMs = 50)
+        tap("Picture position")
+        compose.waitForText("◀ Top ▶", stepMs = 50)
+        assertEquals(PicturePlace.TOP, place())
+        tap("Picture position")
+        compose.waitForText("◀ Middle ▶", stepMs = 50)
+        assertEquals(PicturePlace.MIDDLE, place())
     }
 
     @Test

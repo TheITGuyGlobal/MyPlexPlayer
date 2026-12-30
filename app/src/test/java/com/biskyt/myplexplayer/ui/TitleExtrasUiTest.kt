@@ -86,6 +86,8 @@ class TitleExtrasUiTest {
 
     /** Holds OK on the [first] (Continue watching, at the top) or last card showing [title]. */
     private fun options(title: String, first: Boolean) {
+        // The rows come in one by one, and another row can show the same title first.
+        if (first) waitFor("Continue watching")
         val cards = compose.onAllNodes(hasText(title, substring = true) and hasClickAction())
         val card = if (first) cards.onFirst() else cards.onLast()
         card.performSemanticsAction(SemanticsActions.RequestFocus)

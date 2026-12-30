@@ -244,7 +244,9 @@ class RepositoriesTest {
         db.categories().setIncluded(id, CAT_MOVIE, listOf("1"), false)
         vod.setFavourite(id, CAT_MOVIE, 11, true)
         vod.saveProgress(WatchProgressEntity(id, VOD_MOVIE, 11, 600_000, 3_600_000, 1, "Big Buck Bunny", null))
-        settings.update { it.copy(skipBackSec = 20, largeText = true, layout = LayoutMode.TV, fullScreen = true) }
+        settings.update {
+            it.copy(skipBackSec = 20, largeText = true, layout = LayoutMode.TV, fullScreen = true, picturePlace = PicturePlace.TOP)
+        }
 
         val file = backup.export().decodeToString()
         // A bad file is turned down and changes nothing.
@@ -275,6 +277,7 @@ class RepositoriesTest {
         assertEquals(LayoutMode.TOUCH, settings.current().layout)
         // And whether it is full screen (a phone's own choice).
         assertFalse(settings.current().fullScreen)
+        assertEquals(PicturePlace.MIDDLE, settings.current().picturePlace)
         // The app that plays trailers here stays too: another device has other apps.
         assertEquals(TrailerApp.SMARTTUBE_BETA, settings.current().trailerApp)
         assertEquals(FakePlex.SERVER_TOKEN, playlists.get(id)!!.password)

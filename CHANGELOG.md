@@ -2,6 +2,13 @@
 
 Each version's section becomes its GitHub release notes, so it is written for the people using the app.
 
+## 1.38.0
+- On a phone or tablet, you can put a wide picture at the top of the screen.
+- The picture is in the middle at first. Change it in Settings › Playback, "Picture position".
+- With the picture at the top, most subtitles go under it.
+- While you move a favourite along its row, the next place always shows.
+- The help text for "Skip credits" now says that the player closes.
+
 ## 1.37.0
 - You can set how many seconds to wait before an intro or credits are skipped.
 - The wait is 3 seconds at first. Change it in Settings › Playback, "Wait before a skip".

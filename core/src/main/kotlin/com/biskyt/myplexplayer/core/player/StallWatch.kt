@@ -18,6 +18,8 @@ class StallWatch(
     var startMs: Long = 20_000L,
     var rebufferMs: Long = 12_000L,
     private val frozenMs: Long = 8_000L,
+    /** The longest wait for data in all, however many requests are made (see [Sample]). */
+    private val mostMs: Long = 90_000L,
 ) {
     /**
      * Whether a still picture can be a freeze: live TV's. A film's still scenes can send no new pictures (a variable
@@ -40,6 +42,8 @@ class StallWatch(
     /**
      * How the player is at a check: whether it is [buffering] (and wants to play), [playing], and has [started] this
      * stream; how far it has [buffered] and [position], and how many video [frames] it has shown (null: no video).
+     * [requests]: how many requests it has made. Each new one starts the wait for data again: the server answered the
+     * one before, or it failed. All of them together get [mostMs].
      */
     data class Sample(
         val buffering: Boolean,
@@ -48,11 +52,15 @@ class StallWatch(
         val buffered: Long,
         val position: Long,
         val frames: Long?,
+        val requests: Int = 0,
     )
 
     private var last: Sample? = null
     private var waitingMs = 0L
     private var frozenForMs = 0L
+
+    /** The wait for data in all: a new request does not start it again. */
+    private var stuckMs = 0L
 
     /** Whether the picture has moved at a video's rate since the start: until then, a still picture is not a freeze. */
     private var pictureMoved = false
@@ -74,6 +82,7 @@ class StallWatch(
     fun reset() {
         last = null
         waitingMs = 0
+        stuckMs = 0
         frozenForMs = 0
         pictureMoved = false
         moving = false
@@ -89,7 +98,8 @@ class StallWatch(
     fun check(now: Sample): Stall? {
         val before = last
         last = now
-        waitingMs = if (now.buffering && before?.buffering == true && now.buffered == before.buffered) waitingMs + stepMs else 0
+        stuckMs = if (now.buffering && before?.buffering == true && now.buffered == before.buffered) stuckMs + stepMs else 0
+        waitingMs = if (stuckMs > 0 && now.requests == before?.requests) waitingMs + stepMs else 0
         val limit = if (before?.playing == true) {
             noteMoving(before, now)
             stillLimit(before, now)
@@ -98,7 +108,7 @@ class StallWatch(
         }
         frozenForMs = if (now.playing && limit != null) frozenForMs + stepMs else 0
         return when {
-            waitingMs >= if (now.started) rebufferMs else startMs -> Stall.BUFFERING
+            waitingMs >= (if (now.started) rebufferMs else startMs) || stuckMs >= mostMs -> Stall.BUFFERING
             limit != null && frozenForMs >= limit -> Stall.FROZEN
             else -> null
         }.also { if (it != null) reset() }

@@ -1,7 +1,12 @@
 package com.biskyt.myplexplayer.ui.common
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.offset
@@ -36,10 +41,14 @@ import com.biskyt.myplexplayer.appString
 import com.biskyt.myplexplayer.data.Favourites
 import com.biskyt.myplexplayer.ui.theme.LocalAccent
 import com.biskyt.myplexplayer.ui.theme.LocalFormFactor
+import kotlin.coroutines.cancellation.CancellationException
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -347,25 +356,73 @@ fun MoveHint(mover: FavouriteMover, type: String, layout: MoveLayout, modifier: 
     Muted(hint, modifier)
 }
 
-/** Keeps the favourite being moved, at [index] of the list (null when none is), in view. */
+/** Keeps the favourite being moved, at [index] of the list (null when none is), where a card with focus would be. */
 @Composable
-fun KeepInView(state: LazyListState, index: () -> Int?) = KeepInView(index, { state.layoutInfo.visibleItemsInfo.indexRange { it.index } }) {
-    state.scrollToItem(it)
+fun KeepInView(state: LazyListState, index: () -> Int?) = KeepInView(state, index, state::scrollToItem) {
+    val info = state.layoutInfo
+    LaidOut(info.visibleItemsInfo.map { Tile(it.index, it.offset, it.size) }, info.viewportStartOffset, info.viewportEndOffset)
 }
 
-/** Keeps the favourite being moved, at [index] of the grid (null when none is), in view. */
+/** Keeps the favourite being moved, at [index] of the grid (null when none is), where a card with focus would be. */
 @Composable
-fun KeepInView(state: LazyGridState, index: () -> Int?) = KeepInView(index, { state.layoutInfo.visibleItemsInfo.indexRange { it.index } }) {
-    state.scrollToItem(it)
+fun KeepInView(state: LazyGridState, index: () -> Int?) = KeepInView(state, index, state::scrollToItem) {
+    val info = state.layoutInfo
+    LaidOut(
+        info.visibleItemsInfo.map { Tile(it.index, it.offset.y, it.size.height) },
+        info.viewportStartOffset,
+        info.viewportEndOffset
+    )
 }
 
-// The index is read as it changes (a step, a page loading), without recomposing the list around it.
+/**
+ * Scrolls as the list does for the card with focus ([LocalBringIntoViewSpec]). On a TV, that is about a third of the
+ * way along, so the next places show too (the owner, 2026-12-30). It looks at the list as it is laid out, not only at
+ * [index]: a list keeps its first card in place by its key, so the layout after a step can take the card that moved off
+ * the screen (the owner, 2026-12-28).
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun KeepInView(index: () -> Int?, visible: () -> IntRange, scrollTo: suspend (Int) -> Unit) {
+private fun KeepInView(
+    state: ScrollableState,
+    index: () -> Int?,
+    scrollTo: suspend (index: Int, offset: Int) -> Unit,
+    laidOut: () -> LaidOut
+) {
     val current by rememberUpdatedState(index)
-    LaunchedEffect(Unit) {
-        snapshotFlow { current() }.distinctUntilChanged().collect { i -> if (i != null && i >= 0 && i !in visible()) scrollTo(i) }
+    val spec = LocalBringIntoViewSpec.current
+    LaunchedEffect(state, spec) {
+        // Nothing of the list is read while none is moved.
+        snapshotFlow { current()?.takeIf { it >= 0 }?.let { laidOut().scrollFor(it, spec) } }.filterNotNull().collect { scroll ->
+            try {
+                if (scroll.by == null) scrollTo(scroll.index, scroll.offset) else state.scrollBy(scroll.by.toFloat())
+            } catch (_: CancellationException) {
+                // Another scroll took over: the next layout is looked at again, unless the list itself has gone.
+                currentCoroutineContext().ensureActive()
+            }
+        }
     }
 }
 
-private inline fun <T> List<T>.indexRange(index: (T) -> Int) = if (isEmpty()) IntRange.EMPTY else index(first())..index(last())
+/** A card's place along its list, in pixels. */
+private class Tile(val index: Int, val start: Int, val size: Int)
+
+/** The scroll that brings the card at [index] into place: [by] so much, or for one not laid out (null), to it with [offset]. */
+private data class ScrollFor(val index: Int, val by: Int?, val offset: Int = 0)
+
+/** The cards laid out, and the list's own room for them, from [from] to [to] (with its padding, as for the focus). */
+private class LaidOut(val tiles: List<Tile>, val from: Int, val to: Int) {
+    /** Null when [spec] has the card at [index] in place already. */
+    @OptIn(ExperimentalFoundationApi::class)
+    fun scrollFor(index: Int, spec: BringIntoViewSpec): ScrollFor? {
+        fun distance(start: Int, size: Int) =
+            spec.calculateScrollDistance((start - from).toFloat(), size.toFloat(), (to - from).toFloat()).roundToInt()
+        tiles.find { it.index == index }?.let { tile ->
+            return distance(tile.start, tile.size).takeIf { it != 0 }?.let { ScrollFor(index, it) }
+        }
+        // Not laid out: taken as just past the end that it is beyond, with the size of the card there.
+        val last = tiles.lastOrNull() ?: return ScrollFor(index, null)
+        val size = last.size
+        val start = if (index > last.index) to else from - size
+        return ScrollFor(index, null, distance(start, size) - start)
+    }
+}

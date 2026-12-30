@@ -18,4 +18,6 @@
     <string name="settings_tmdb_on">On. Movie and series pages show “More like this” from TMDB.</string>
     <string name="settings_tmdb_explain">For enhanced metadata, please add your TMDB key here.\n\nTMDB keys are free. You can obtain one by going to themoviedb.org and signing in / creating an account, then going to Settings › API. Paste your key below and press Save.\n\nPRIVACY NOTE: The names of the series and movies that you view will be sent to TMDB.</string>
     <string name="settings_lib_tmdb">“More like this” for movies and series. This product uses the TMDB API but is not endorsed or certified by TMDB.</string>
+    <string name="settings_auto_skip_credits_help">The same for credits. After the last credits of a movie or episode, the player closes.</string>
+    <string name="settings_picture_place_help">Top puts all the black space of a wide movie under the picture</string>
 </resources>

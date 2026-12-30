@@ -1,5 +1,6 @@
 package com.biskyt.myplexplayer.ui
 
+import android.content.pm.PackageManager
 import androidx.compose.runtime.remember
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
 import com.biskyt.myplexplayer.R
@@ -26,7 +28,9 @@ import com.biskyt.myplexplayer.testutil.Navigators
 import com.biskyt.myplexplayer.testutil.TestApp
 import com.biskyt.myplexplayer.testutil.addSyncedHomePlex
 import com.biskyt.myplexplayer.testutil.createUiComposeRule
+import com.biskyt.myplexplayer.testutil.plexChannel
 import com.biskyt.myplexplayer.testutil.scrollToHomeRow
+import com.biskyt.myplexplayer.testutil.settle
 import com.biskyt.myplexplayer.testutil.waitAdvancingClock
 import com.biskyt.myplexplayer.testutil.waitForText
 import com.biskyt.myplexplayer.ui.common.FavouriteList
@@ -45,6 +49,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /** Moving a favourite: from its options, with the arrows, OK keeping the new order and Back the old one. */
@@ -140,6 +145,47 @@ class MoveFavouritesUiTest {
         press(Key.DirectionLeft)
         compose.waitAdvancingClock(stepMs = 50) { true }
         waitForOrder(CAT_LIVE, listOf(TWO, THREE, ONE))
+    }
+
+    /**
+     * The owner, 2026-12-28: on a long row, the tile being moved could go off the screen. And 2026-12-30: it went to the
+     * screen's edge, so the next place did not show. It must be where the focus is when it moves along the row.
+     */
+    @Test
+    fun `on Home, a favourite moved along a long row scrolls it as the focus does, both ways`() {
+        // As on a TV, whose lists keep the card with focus about a third of the way along.
+        shadowOf(app.packageManager).setSystemFeature(PackageManager.FEATURE_LEANBACK, true)
+        val more = (11..21).map { "$it" }
+        plex.channels += more.map { FakePlex.Channel(it, "Extra $it") }
+        runBlocking {
+            app.container.playlists.syncChannels(playlistId)
+            more.forEach { app.container.channels.setFavourite(playlistId, plexChannel(it), true) }
+        }
+        showHomeChannels()
+        waitFor("Three")
+        val steps = List(13) { Key.DirectionRight } + List(13) { Key.DirectionLeft }
+        compose.onAllNodes(hasText("One", substring = true) and hasClickAction())[0].requestFocus()
+        val focusAt = steps.map { key ->
+            press(key)
+            compose.settle()
+            compose.onNode(hasClickAction() and isFocused()).fetchSemanticsNode().positionInRoot.x
+        }
+        move("One")
+        val screen = compose.onAllNodes(isRoot())[0].fetchSemanticsNode().size.width
+        steps.forEachIndexed { i, key ->
+            press(key)
+            compose.settle()
+            val tile = compose.onAllNodes(hasText("One", substring = true) and hasClickAction())[0].fetchSemanticsNode()
+            val x = tile.positionInRoot.x
+            assertEquals("step ${i + 1}", focusAt[i], x, 1.5f)
+            // The next place shows, up to the last of the 12 that the row has.
+            if (i < 10) assertTrue("step ${i + 1}: $x of $screen", x + tile.size.width * 2 <= screen)
+            assertTrue("step ${i + 1} has focus", focused("One"))
+        }
+        assertEquals(
+            listOf(ONE, TWO, THREE) + more.map(::plexChannel),
+            app.container.movedOrders.of(FavouriteList(playlistId, CAT_LIVE))?.ids ?: order(CAT_LIVE)
+        )
     }
 
     @Test

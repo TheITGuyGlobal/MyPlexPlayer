@@ -29,6 +29,23 @@ class StallWatchTest {
     }
 
     @Test
+    fun `each new request gets the whole wait`() {
+        val asking = { requests: Int -> waiting(0, started = false).copy(requests = requests) }
+        // A server that answers "503" after 10 s, again and again: 30 s in all.
+        assertNull(after(List(16) { asking(1 + it / 5) }))
+        // The fourth request gets no answer.
+        assertNull(after(List(9) { asking(4) })) // 18 s
+        assertEquals(Stall.BUFFERING, watch.check(asking(4))) // 20 s
+    }
+
+    @Test
+    fun `requests that never bring more data are stuck after a minute and a half`() {
+        val asking = { requests: Int -> waiting(0, started = false).copy(requests = requests) }
+        assertNull(after(List(45) { asking(it) })) // 88 s
+        assertEquals(Stall.BUFFERING, watch.check(asking(45))) // 90 s
+    }
+
+    @Test
     fun `data that keeps coming, however slowly, is not a stall`() {
         assertNull(after(List(30) { waiting(1_000L + it) }))
     }

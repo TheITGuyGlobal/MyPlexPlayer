@@ -81,6 +81,8 @@ class OptionsInPlaceUiTest {
 
     /** Holds OK on the first card showing [title] (Continue watching, at the top). */
     private fun options(title: String) {
+        // The rows come in one by one, and another row can show the same title first.
+        compose.waitForText("Continue watching", stepMs = 50)
         val card = compose.onAllNodes(hasText(title, substring = true) and hasClickAction()).onFirst()
         card.performSemanticsAction(SemanticsActions.RequestFocus)
         card.performSemanticsAction(SemanticsActions.OnLongClick)
