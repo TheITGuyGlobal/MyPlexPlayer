@@ -874,7 +874,7 @@ See also:
 - **Check that translated text fits** with the store screenshots in a language:
   `./gradlew :app:recordRoborazziDebug --tests '*StoreAssetsTest*' -PstoreAssets -PstoreLanguage=<tag>` writes them to
   `app/build/store-assets/<tag>/`. Without `-PstoreLanguage` it rewrites the committed store listing assets
-  (`store/graphics` and `store/screenshots`).
+  in `store/`: for that, use the command in `store/README.md`.
 
 ## Gotchas learned the hard way
 - **Android regex is ICU, not Java.** A bare `}` in a regex passes on the JVM (where Robolectric runs) but crashes on devices. That crashed M3U setup in 0.9.5. `RegexPortabilityTest` (one in core, one in app, sharing core's `RegexPortability` test fixture) checks every `Regex(...)` literal. Escape braces.
@@ -1227,7 +1227,9 @@ These are built in already (or planned, for the Plex ones). Keep them when chang
   from the guide linked in RELEASING.md and the text and files in `store/`. Play upload is set up (the owner,
   2026-11-06): the `PLAY_SERVICE_ACCOUNT_JSON` organisation secret holds MyTVPlayer's service account, which has "Release apps to
   testing tracks" for this app. Each release uploads to Play's closed testing; 1.3.1 was the first, with
-  `play-upload.yml`. Production is promoted by hand in Play Console. Amazon updates go with the Amazon upload workflow (`amazon-upload.yml`, see RELEASING.md), started after each release. User-facing text never says "provider":
+  `play-upload.yml`. Production is promoted by hand in Play Console. Amazon updates go with the Amazon upload workflow (`amazon-upload.yml`, see RELEASING.md), started after each release. After a change to the app's look, make the store
+  screenshots again (see `store/README.md`), look at each one, merge them, and start the **Play listing** workflow
+  (`play-listing.yml`, 2026-12-30, as MyTVPlayer) on `main`. User-facing text never says "provider":
   a Plex server is the user's own (the owner, 2026-11-01).
 - **Emulator smoke tests** on CI for pull requests (`.github/workflows/emulator.yml`: Android TV 7.1, Android TV 9 and Google TV 16).
   Tests live in `app/src/androidTest`; every build type adds an x86/x86_64 ABI only with `-PemulatorAbi=<arch>`.

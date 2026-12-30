@@ -10,7 +10,9 @@ paste in. The step-by-step guide for setting up both stores is the "Publish MyPl
 | `graphics/icon-512.png` | App icon | 512 × 512, 32-bit PNG |
 | `graphics/feature-graphic-1024x500.png` | Feature graphic | 1024 × 500, 24-bit PNG |
 | `graphics/tv-banner-1280x720.png` | Android TV banner | 1280 × 720, 24-bit PNG |
-| `screenshots/*.png` | Android TV screenshots (also phone and tablet screenshots, if asked) | 1920 × 1080, 24-bit PNG |
+| `screenshots/*.png` | Android TV screenshots | 1920 × 1080, 24-bit PNG |
+| `screenshots-phone/*.png` | Phone screenshots | 1080 × 1920, 24-bit PNG |
+| `screenshots-tablet/*.png` | 7-inch and 10-inch tablet screenshots | 2560 × 1440, 24-bit PNG |
 
 For the **Amazon Appstore** (Fire TV):
 
@@ -32,6 +34,7 @@ The screenshots, in the order to upload them:
 5. `5-tv-guide.png`: the TV guide
 6. `6-live-tv.png`: Live TV
 7. `7-dvr.png`: the DVR tab
+8. `8-search.png`: Search (phone and tablet only)
 
 The app itself draws them (`app/src/test/.../ui/StoreAssetsTest.kt`), from a fake Plex server:
 - The channels and programmes are invented, so no real broadcaster or programme appears. The channel logos are
@@ -44,8 +47,21 @@ The app itself draws them (`app/src/test/.../ui/StoreAssetsTest.kt`), from a fak
 To make them again after the app's look changes:
 
 ```
-./gradlew :app:recordRoborazziDebug --tests '*StoreAssetsTest*' -PstoreAssets
+./gradlew --no-build-cache :app:cleanTestDebugUnitTest :app:recordRoborazziDebug --tests '*StoreAssetsTest*' -PstoreAssets
 ```
+
+Without `--no-build-cache`, Gradle can bring back the pictures of an earlier run.
+
+## Send them to Google Play
+
+Start the **Play listing** workflow (`play-listing.yml`) from the Actions tab, on `main`. It puts the TV, phone and tablet
+screenshots in the place of those in Play. The tablet set goes to both the 7-inch and the 10-inch field. Tick "text" to
+send the app name and the two descriptions too.
+- It writes en-GB, and the app's default language in Play Console if that is another. The other languages, the video
+  and the graphics stay as they are.
+- Play reviews the change before it shows.
+
+The **Amazon upload** workflow does not send the screenshots. Change those in the Amazon Developer Console.
 
 ## Privacy policy
 
@@ -53,43 +69,15 @@ To make them again after the app's look changes:
 
 ## Listing text
 
-This file is the source for the listing. The publishing guide copies it for a browser agent: when the two differ,
-this file is right. Keep the feature list in step with README.md's. The same text goes to both stores. Write it in English (United Kingdom) for Play, which is the listing's default
-language, and in English (US) for Amazon.
+The text is in `listing/`. The publishing guide copies it for a browser agent: when the two differ, `listing/` is right.
+Keep the feature list in step with README.md's. The same text goes to both stores. Write it in English (United Kingdom)
+for Play, which is the listing's default language, and in English (US) for Amazon.
 
-**App name** (30 characters max): `MyPlexPlayer`
-
-**Short description** (Play, 80 max; Amazon's short description too):
-
-> A fast, free player for your own Plex server. Films, TV, Live TV and DVR.
-
-**Full description** (4000 max):
-
-> MyPlexPlayer is a fast, lightweight player for your own Plex Media Server, made for Android TV, Google TV and Fire TV.
-> It also works by touch on phones and tablets.
->
-> It is totally free, with no ads and no tracking. It has no analytics and no account of its own.
->
-> • Fast and lightweight: starts quickly and stays smooth on older TV boxes
-> • Never transcodes: plays your files as they are, so a low-powered server is enough
-> • Sign in with a code at plex.tv/link, and every server on your account is ready to use
-> • Home: carry on watching, recently added, and your favourites
-> • Films and TV shows from your libraries, with the cast, scores and picture and sound of each title
-> • Picks up where you left off, with what you watched saved on your Plex server
-> • Skip intro and credits
-> • 4K, HDR10, HDR10+ and Dolby Vision, with Dolby Atmos and surround sound sent to your soundbar
-> • Subtitles and audio tracks, with forced subtitles in your language by default
-> • Live TV and an 8-day TV guide from your Plex server's tuner, with your Plex favourite channels
-> • DVR: record a programme or a whole series from the TV guide, and watch a recording from its start while it records
-> • Search across films, series, channels and programmes
-> • Made for the remote: the Guide button, channel up and down, and number keys
-> • In English, Spanish, Portuguese (Brazil) and French
->
-> You need your own Plex Media Server with your own media. MyPlexPlayer has no content of its own. Live TV and DVR
-> need a tuner set up in Plex, and Plex Pass.
->
-> MyPlexPlayer is an independent app, and it is not made or endorsed by Plex, Inc. It is open source (GPL-3.0):
-> https://github.com/TheITGuyGlobal/MyPlexPlayer
+| File | Field | Limit |
+|---|---|---|
+| `listing/title.txt` | App name | 30 characters |
+| `listing/short-description.txt` | Short description (Amazon's too) | 80 characters |
+| `listing/full-description.txt` | Full description | 4000 characters |
 
 **Amazon product feature bullets** (if asked, up to 5):
 - Fast and lightweight

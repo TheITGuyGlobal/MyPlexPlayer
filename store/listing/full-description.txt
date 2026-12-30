@@ -1,0 +1,22 @@
+MyPlexPlayer is a fast, lightweight player for your own Plex Media Server, made for Android TV, Google TV and Fire TV. It also works by touch on phones and tablets.
+
+It is totally free, with no ads and no tracking. It has no analytics and no account of its own.
+
+• Fast and lightweight: starts quickly and stays smooth on older TV boxes
+• Never transcodes: plays your files as they are, so a low-powered server is enough
+• Sign in with a code at plex.tv/link, and every server on your account is ready to use
+• Home: carry on watching, recently added, and your favourites
+• Films and TV shows from your libraries, with the cast, scores and picture and sound of each title
+• Picks up where you left off, with what you watched saved on your Plex server
+• Skip intro and credits
+• 4K, HDR10, HDR10+ and Dolby Vision, with Dolby Atmos and surround sound sent to your soundbar
+• Subtitles and audio tracks, with forced subtitles in your language by default
+• Live TV and an 8-day TV guide from your Plex server's tuner, with your Plex favourite channels
+• DVR: record a programme or a whole series from the TV guide, and watch a recording from its start while it records
+• Search across films, series, channels and programmes
+• Made for the remote: the Guide button, channel up and down, and number keys
+• In English, Spanish, Portuguese (Brazil) and French
+
+You need your own Plex Media Server with your own media. MyPlexPlayer has no content of its own. Live TV and DVR need a tuner set up in Plex, and Plex Pass.
+
+MyPlexPlayer is an independent app, and it is not made or endorsed by Plex, Inc. It is open source (GPL-3.0): https://github.com/TheITGuyGlobal/MyPlexPlayer

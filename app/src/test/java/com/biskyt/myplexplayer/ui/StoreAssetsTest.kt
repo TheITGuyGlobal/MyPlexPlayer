@@ -1,5 +1,6 @@
 package com.biskyt.myplexplayer.ui
 
+import android.content.pm.PackageManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +30,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -39,8 +41,12 @@ import androidx.compose.ui.unit.sp
 import androidx.test.core.app.ApplicationProvider
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import coil3.EventListener
 import coil3.SingletonImageLoader
 import coil3.annotation.DelicateCoilApi
+import coil3.request.ErrorResult
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
 import com.biskyt.myplexplayer.AppText
 import com.biskyt.myplexplayer.InAppLanguage
 import com.biskyt.myplexplayer.R
@@ -55,31 +61,41 @@ import com.biskyt.myplexplayer.testutil.TestApp
 import com.biskyt.myplexplayer.testutil.addSyncedHomePlex
 import com.biskyt.myplexplayer.testutil.createUiComposeRule
 import com.biskyt.myplexplayer.testutil.plexChannel
+import com.biskyt.myplexplayer.testutil.settle
+import com.biskyt.myplexplayer.testutil.waitAdvancingClock
 import com.biskyt.myplexplayer.ui.common.initials
 import com.biskyt.myplexplayer.ui.theme.MyPlexTheme
 import com.biskyt.myplexplayer.ui.theme.Palette
+import com.biskyt.myplexplayer.ui.theme.autoFindsTv
 import com.github.takahirom.roborazzi.captureRoboImage
+import java.time.ZoneOffset
+import java.util.TimeZone
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
  * The Google Play and Amazon Appstore listings' graphics and screenshots, drawn from the app itself so they always match it. Only run when
- * asked: `./gradlew :app:recordRoborazziDebug --tests '*StoreAssetsTest*' -PstoreAssets`. Files go to store/ at the
- * repository root. Demo channels and programmes are invented: no real broadcaster or title appears. They come from a
+ * asked, with the command in store/README.md. Files go to store/ at the repository root. Demo channels and programmes are invented: no real broadcaster or title appears. They come from a
  * fake Plex server, as a signed-in user's own would send them.
  *
- * xhdpi on a 960×540 dp screen gives the 1920×1080 pixels Play asks for in TV screenshots.
+ * xhdpi on a 960×540 dp screen gives the 1920×1080 pixels Play asks for in TV screenshots. Play asks for 9:16 or 16:9
+ * on a phone and a tablet too: 1080×1920 and 2560×1440 (see [phone] and [tablet]).
  *
  * With `-PstoreLanguage=<tag>` (one of AppText.languages) the screenshots are in that language, with some settings
  * pages too, in app/build/store-assets/<tag>/: for checking that the translated text fits.
@@ -96,19 +112,26 @@ class StoreAssetsTest {
 
     private val plex = FakePlex().apply {
         channels = CHANNELS.map { FakePlex.Channel(it.number, it.name, imageAddress("/logos/${it.logo}.png")) }
-        programme = { i, n -> if (n == 0) CHANNELS[i].now else FakePlex.Programme(CHANNELS[i].next) }
+        programme = { i, n -> if (n == 0) CHANNELS[i].now else FakePlex.Programme(CHANNELS[i].after[n - 1]) }
+        laterHours = 4
+        // Programmes start on the hour (8 o'clock, see setUp), and on some channels at half past.
+        guideStart = System.currentTimeMillis() / 1000 / HALF_HOUR_S * HALF_HOUR_S
+        guideShiftMin = listOf("ch-2", "ch-4", "ch-5", "ch-7").associateWith { -30 }
         // The Blender Foundation's open movies, with their posters (CC BY; see demo-art/CREDITS.md), as the server
         // lists them: by title.
         movies = listOf(
-            FakePlex.film(
-                "805",
-                "Big Buck Bunny",
-                2008,
-                addedAt = ADDED - 5,
-                duration = 596_000,
-                summary = BUNNY_PLOT,
-                thumb = "/art/big-buck-bunny.jpg",
-                art = "/art/big-buck-bunny-still.jpg"
+            // Only its page is shown, so only it has the rest of what a server gives.
+            JsonObject(
+                FakePlex.film(
+                    "805",
+                    "Big Buck Bunny",
+                    2008,
+                    addedAt = ADDED - 5,
+                    duration = 596_000,
+                    summary = BUNNY_PLOT,
+                    thumb = "/art/big-buck-bunny.jpg",
+                    art = "/art/big-buck-bunny-still.jpg"
+                ) + Json.parseToJsonElement(BUNNY_DETAILS).jsonObject
             ),
             FakePlex.film("801", "Charge", 2022, addedAt = ADDED, duration = 240_000, thumb = "/art/charge.jpg"),
             FakePlex.film("802", "Cosmos Laundromat", 2015, addedAt = ADDED - 2, duration = 730_000, thumb = "/art/cosmos-laundromat.jpg"),
@@ -119,22 +142,52 @@ class StoreAssetsTest {
         // And their series: Caminandes, three shorts about Koro the llama.
         shows = listOf(
             with(
-                FakePlex.show("901", "Caminandes", 2013, addedAt = ADDED - 1, summary = LLAMA_PLOT, thumb = "/art/caminandes.jpg")
-            ) { JsonObject(this + ("art" to JsonPrimitive("/art/caminandes-still.jpg"))) }
+                FakePlex.show(
+                    "901",
+                    "Caminandes",
+                    2013,
+                    addedAt = ADDED - 1,
+                    summary = LLAMA_PLOT,
+                    thumb = "/art/caminandes.jpg",
+                    art = "/art/caminandes-still.jpg"
+                )
+            ) { JsonObject(this + Json.parseToJsonElement(ANIMATION).jsonObject) }
         )
         episodes = listOf(
             Triple("Llama Drama", "Koro wants to cross the road. So does the traffic.", 90_000L),
             Triple("Gran Dillama", "The grass is greener beyond the electric fence.", 146_000L),
             Triple("Llamigos", "Winter, a berry bush, and a penguin called Oti.", 150_000L),
         ).mapIndexed { i, (title, plot, duration) ->
-            val episode = FakePlex.episode("901", "Caminandes", "901${i + 1}", 1, i + 1, title, duration)
-            // With their summary and their series' poster, as the server lists them.
-            JsonObject(episode + mapOf("summary" to JsonPrimitive(plot), "grandparentThumb" to JsonPrimitive("/art/caminandes.jpg")))
+            val episode = FakePlex.episode("901", "Caminandes", "901${i + 1}", 1, i + 1, title, duration, summary = plot)
+            // With their series' pictures, as the server lists them.
+            val pictures = mapOf("grandparentThumb" to "/art/caminandes.jpg", "grandparentArt" to "/art/caminandes-still.jpg")
+            JsonObject(episode + pictures.mapValues { JsonPrimitive(it.value) })
         }
         images = { path -> javaClass.getResourceAsStream("/demo-art/${path.substringAfterLast('/')}")?.use { it.readBytes() } }
     }
     private val app = ApplicationProvider.getApplicationContext<TestApp>()
+    private val timeZone = TimeZone.getDefault()
     private var playlistId = 0L
+
+    /** How many logos, posters and background pictures load now. */
+    private val loading = AtomicInteger()
+    private val countLoading = object : EventListener() {
+        override fun onStart(request: ImageRequest) {
+            loading.incrementAndGet()
+        }
+
+        override fun onCancel(request: ImageRequest) {
+            loading.decrementAndGet()
+        }
+
+        override fun onError(request: ImageRequest, result: ErrorResult) {
+            loading.decrementAndGet()
+        }
+
+        override fun onSuccess(request: ImageRequest, result: SuccessResult) {
+            loading.decrementAndGet()
+        }
+    }
     private val language = System.getProperty("storeLanguage").orEmpty()
     private val out = if (language.isEmpty()) OUT else "build/store-assets/$language"
 
@@ -143,9 +196,14 @@ class StoreAssetsTest {
         assumeTrue("Run with -PstoreAssets", System.getProperty("storeAssets") == "true")
         require(language.isEmpty() || language in AppText.languages) { "-PstoreLanguage: one of ${AppText.languages}" }
         AppText.setLanguage(app, language)
+        // It is between 8 and half past 8 in the evening on the screenshots, whenever they are made.
+        val offset = (EVENING_S - plex.guideStart % DAY_S).let { if (it > DAY_S / 2) it - DAY_S else it }
+        TimeZone.setDefault(TimeZone.getTimeZone(ZoneOffset.ofTotalSeconds(offset.toInt())))
         val c = app.container
         // Robolectric's native graphics can only decode images on the main thread.
-        SingletonImageLoader.setUnsafe(app.newImageLoader(app).newBuilder().decoderCoroutineContext(Dispatchers.Main.immediate).build())
+        SingletonImageLoader.setUnsafe(
+            app.newImageLoader(app).newBuilder().decoderCoroutineContext(Dispatchers.Main.immediate).eventListener(countLoading).build()
+        )
         playlistId = c.addSyncedHomePlex(plex)
         listOf("1", "3", "5", "7").forEach { c.channels.setFavourite(playlistId, plexChannel(it), true) }
         listOf("2", "6", "4").forEach { c.channels.markWatched(playlistId, plexChannel(it)) }
@@ -156,6 +214,7 @@ class StoreAssetsTest {
         plex.close()
         SingletonImageLoader.reset()
         AppText.setLanguage(app, "")
+        TimeZone.setDefault(timeZone)
     }
 
     /** Runs the main thread until [done]. */
@@ -178,8 +237,14 @@ class StoreAssetsTest {
         node.config.getOrNull(SemanticsProperties.Text).orEmpty().any { it.text in placeholders }
     }
 
-    private fun screenshot(name: String, start: Screen, ready: String, then: () -> Unit = {}) {
-        val navigator = navigators.new(start)
+    /** A page of the listing: its file's name, and the text that says it is ready. */
+    private class Page(val name: String, val screen: Screen, val ready: String)
+
+    private fun screenshot(name: String, start: Screen, ready: String) = screenshots("screenshots", listOf(Page(name, start, ready)))
+
+    /** Each of [pages] in turn, in store/[folder]. [backdrop]: with Home's background, which comes after the rest. */
+    private fun screenshots(folder: String, pages: List<Page>, backdrop: Boolean = false) {
+        val navigator = navigators.new(pages.first().screen)
         compose.setContent {
             // On the app's background, as the app paints it below every screen.
             InAppLanguage {
@@ -188,49 +253,99 @@ class StoreAssetsTest {
                 }
             }
         }
-        runCatching { waitFor(ready) }.onFailure {
-            compose.onRoot().captureRoboImage("build/store-assets/stuck-$name.png")
-            throw AssertionError("'$ready' not shown on $name", it)
+        for (page in pages) {
+            if (page !== pages.first()) compose.runOnUiThread { navigator.reset(page.screen) }
+            runCatching { waitFor(page.ready) }.onFailure {
+                compose.onRoot().captureRoboImage("build/store-assets/stuck-${page.name}.png")
+                throw AssertionError("'${page.ready}' not shown on ${page.name}", it)
+            }
+            if (backdrop) {
+                compose.waitAdvancingClock(stepMs = 100) {
+                    compose.onAllNodes(hasTestTag("backdrop"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+                }
+            }
+            // Pictures load in the background, and fade in. One can start only once the page's details are there.
+            repeat(2) {
+                repeat(2) { compose.settle() }
+                idleUntil(15_000) { loading.get() == 0 }
+            }
+            repeat(2) { compose.settle() }
+            assertEquals("a picture is missing on ${page.name}", 0, compose.onAllNodes(placeholder).fetchSemanticsNodes().size)
+            val file = "$out/$folder/${page.name}.png"
+            compose.onRoot().captureRoboImage(file)
+            flatten(file)
         }
-        then()
-        // Logos and posters load in the background: wait until none is still showing its initials.
-        idleUntil(15_000) { compose.onAllNodes(placeholder).fetchSemanticsNodes().isEmpty() }
-        compose.waitForIdle()
-        compose.onRoot().captureRoboImage("$out/screenshots/$name.png")
-        flatten("$out/screenshots/$name.png")
     }
 
-    // Part-way through a film and a series (played on the server), as well as the channels.
+    /** The listing's pages, in the order it shows them: the change people notice most first. */
+    private fun pages() = listOf(
+        Page("1-home", Screen.Home, "Sintel"),
+        Page("2-movie-details", Screen.MovieDetails(playlistId, 805), "Sacha Goedegebure"),
+        Page("3-series-details", Screen.SeriesDetails(playlistId, 901), "Llamigos"),
+        Page("4-movies", Screen.Movies(), "Elephants Dream"),
+        Page("5-tv-guide", Screen.Live(ChannelFilter.All, guide = true), "World Tonight"),
+        Page("6-live-tv", Screen.Live(ChannelFilter.All), "Evening Bulletin"),
+        Page("7-dvr", Screen.Dvr, "Atlas Documentary"),
+        Page("8-search", Screen.Search("har"), "Charge") // phone and tablet only
+    )
+
+    private fun tv(name: String, backdrop: Boolean = false) = screenshots("screenshots", pages().filter { it.name == name }, backdrop)
+
     @Test fun home() {
-        runBlocking {
-            plex.watched += "9011"
-            plex.viewOffset["804"] = 530_000
-            plex.viewOffset["9012"] = 50_000
-            plex.continueWatching = listOf("804", "9012")
-            app.container.sync.refreshNow(playlistId).getOrThrow()
-        }
-        screenshot("1-home", Screen.Home, "Sintel")
+        partWatched()
+        tv("1-home", backdrop = true)
     }
 
-    // In the order the listings show them: the change people notice most first.
-    @Test fun movieDetails() = screenshot("2-movie-details", Screen.MovieDetails(playlistId, 805), "A giant, gentle rabbit")
+    @Test fun movieDetails() = tv("2-movie-details")
 
-    @Test fun seriesDetails() = screenshot("3-series-details", Screen.SeriesDetails(playlistId, 901), "Llamigos")
+    @Test fun seriesDetails() {
+        partWatched()
+        tv("3-series-details")
+    }
 
-    @Test fun movies() = screenshot("4-movies", Screen.Movies(), "Elephants Dream")
+    @Test fun movies() = tv("4-movies")
 
-    @Test fun tvGuide() = screenshot("5-tv-guide", Screen.Live(ChannelFilter.All, guide = true), "World Tonight")
+    @Test fun tvGuide() = tv("5-tv-guide")
 
-    @Test fun liveTv() = screenshot("6-live-tv", Screen.Live(ChannelFilter.All), "Evening Bulletin")
+    @Test fun liveTv() = tv("6-live-tv")
 
-    // One programme recording now (The Lighthouse Keeper, on Lantern Drama), and two set to record later. (A series
-    // rule would show "Nothing to record yet": the demo guide has no later airing of any show.)
     @Test fun dvr() {
-        plex.rules += FakePlex.Rule("1", PlexRecordingOption.EPISODE, "plex://episode/ch-6-0", emptyMap())
-        plex.rules += FakePlex.Rule("2", PlexRecordingOption.EPISODE, "plex://episode/ch-7-1", emptyMap())
-        plex.rules += FakePlex.Rule("3", PlexRecordingOption.EPISODE, "plex://episode/ch-1-1", emptyMap())
+        recordings()
+        tv("7-dvr")
+    }
+
+    /** The touch layout's pages: Play takes 8 at most for each kind of device. */
+    private fun touch(folder: String) {
+        shadowOf(app.packageManager).setSystemFeature(PackageManager.FEATURE_TOUCHSCREEN, true)
+        autoFindsTv = { false } // TestApp sets the TV's layout again for the next test
+        partWatched()
+        recordings()
+        screenshots(folder, pages())
+    }
+
+    @Test
+    @Config(qualifiers = "+w432dp-h768dp-400dpi")
+    fun phone() = touch("screenshots-phone")
+
+    @Test
+    @Config(qualifiers = "+w1280dp-h720dp-xhdpi")
+    fun tablet() = touch("screenshots-tablet")
+
+    /** Part-way through some films and a series (played on the server). */
+    private fun partWatched() = runBlocking {
+        plex.watched += "9011"
+        plex.viewOffset += mapOf("802" to 460_000L, "803" to 210_000L, "804" to 530_000L, "806" to 330_000L, "9012" to 50_000L)
+        // The series first: Home shows the picture of the card with focus, and only the series has one.
+        plex.continueWatching = listOf("9012", "804", "803", "802", "806")
+        app.container.sync.refreshNow(playlistId).getOrThrow()
+    }
+
+    /** One programme recording now (The Lighthouse Keeper, on Lantern Drama), and three set to record later. */
+    private fun recordings() {
+        listOf("ch-6-0", "ch-7-1", "ch-1-1", "ch-8-2").forEachIndexed { i, airing ->
+            plex.rules += FakePlex.Rule("${i + 1}", PlexRecordingOption.EPISODE, "plex://episode/$airing", emptyMap())
+        }
         plex.recordingNow += "plex://episode/ch-6-0"
-        screenshot("7-dvr", Screen.Dvr, "Night Skies")
     }
 
     // Not in the store listing: settings pages, whose long labels are the likeliest not to fit when translated.
@@ -375,13 +490,29 @@ class StoreAssetsTest {
             "Big mistake: he decides to get even."
         const val LLAMA_PLOT = "Koro the llama will go to any lengths for greener grass in the Patagonian hills. " +
             "Three short comedies from the Blender Foundation."
+        const val ANIMATION = """{"Genre":[{"tag":"Animation"},{"tag":"Comedy"}]}"""
+        const val BUNNY_DETAILS = """{"originallyAvailableAt":"2008-05-30","Genre":[{"tag":"Animation"},{"tag":"Comedy"}],
+            "Director":[{"tag":"Sacha Goedegebure"}],
+            "Media":[{"container":"mkv","videoResolution":"1080","Part":[{"id":8051,"key":"/library/parts/8051/1/file.mkv","container":"mkv",
+              "Stream":[{"streamType":1,"codec":"h264","width":1920,"height":1080,"frameRate":24.0},
+                        {"streamType":2,"codec":"ac3","channels":6,"language":"English"}]}]}]}"""
         const val OUT = "../store"
+
+        const val HALF_HOUR_S = 1800L
+        const val DAY_S = 86_400L
+        const val EVENING_S = 20 * 3600L
 
         /** When the newest demo title was added (in seconds); the others a little before. */
         const val ADDED = 1_760_000_000L
 
-        /** A demo channel: its number, name, logo (in demo-art/), what's on now and the title of what's on after. */
-        class DemoChannel(val number: String, val name: String, val logo: String, val now: FakePlex.Programme, val next: String)
+        /** A demo channel: its number, name, logo (in demo-art/), what's on now, and the titles of what's on [after]. */
+        class DemoChannel(
+            val number: String,
+            val name: String,
+            val logo: String,
+            val now: FakePlex.Programme,
+            val after: List<String>
+        )
 
         val CHANNELS = listOf(
             DemoChannel(
@@ -389,56 +520,56 @@ class StoreAssetsTest {
                 "Riverside One HD",
                 "one",
                 FakePlex.Programme("Spring Beds", "The Garden Planners", 3, 4, "Two neighbours turn a bare yard into a summer garden."),
-                "Weekend Kitchen"
+                listOf("Weekend Kitchen", "Quiz Night", "The Long Walk Home", "Late Bulletin", "Midnight Garden")
             ),
             DemoChannel(
                 "2",
                 "Northbridge News",
                 "news",
                 FakePlex.Programme("Late Edition", "Evening Bulletin", summary = "The day's main stories, with weather and sport."),
-                "World Tonight"
+                listOf("World Tonight", "Market Report", "World Weather", "The Interview", "News Through the Night")
             ),
             DemoChannel(
                 "3",
                 "Harbour Sport 1",
                 "sport1",
                 FakePlex.Programme("Semi-final", "Coastal Cup: Live", summary = "The semi-final, live from the harbour stadium."),
-                "Coastal Cup: Reaction"
+                listOf("Coastal Cup: Reaction", "Rowing: Live", "Sport Tonight", "Coastal Cup: Highlights", "Classic Finals")
             ),
             DemoChannel(
                 "4",
                 "Harbour Sport 2",
                 "sport2",
                 FakePlex.Programme("The Mountain Stage", "Cycling Highlights", summary = "The best of the mountain stage."),
-                "Track Day"
+                listOf("Track Day", "Tennis: Open Court", "Trail Runners", "Pit Lane", "Sport Tonight")
             ),
             DemoChannel(
                 "5",
                 "Little Sky Kids",
                 "kids",
                 FakePlex.Programme("The Park Pond", "Paper Boats", 1, 6, "Mia and Leo build a fleet for the park pond."),
-                "Star Painters"
+                listOf("Star Painters", "Robot Post", "Bedtime Stories", "Moon Bus", "Little Sky Songs")
             ),
             DemoChannel(
                 "6",
                 "Lantern Drama",
                 "drama",
                 FakePlex.Programme("Storm Night", "The Lighthouse Keeper", 2, 1, "A storm cuts the island off for the night."),
-                "Harbour Lights"
+                listOf("Harbour Lights", "The Lighthouse Keeper", "Platform Nine O'Clock", "The Quiet Street", "Harbour Lights")
             ),
             DemoChannel(
                 "7",
                 "Atlas Documentary",
                 "docs",
                 FakePlex.Programme("Salmon Run", "Wild Rivers", 1, 3, "Following salmon upstream through the autumn."),
-                "Night Skies"
+                listOf("Night Skies", "Desert Bloom", "How Bridges Work", "Deep Sea Diary", "Wild Rivers")
             ),
             DemoChannel(
                 "8",
                 "Meadow Comedy",
                 "comedy",
                 FakePlex.Programme("The Milk", "Flat Share", 4, 2, "Nobody admits to finishing the milk."),
-                "Open Mic"
+                listOf("Open Mic", "Flat Share", "The Village Band", "Open Mic", "Late Laughs")
             ),
         )
 

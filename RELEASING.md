@@ -51,12 +51,12 @@ Each release uploads its `.aab` to the closed testing track (**Closed testing - 
 ### One-time setup
 The step-by-step guide for the first listing (Play Console and Amazon, written for a browser agent) is the doc
 "Publish MyPlexPlayer on Google Play and the Amazon Appstore": https://claude.ai/artifact/3AU5C6o7G1BymmHm9AEQKA. The
-listing text and files are in `store/README.md`. Play can't make an app's first release through its API, so the first
+listing text and files are in `store/` (see `store/README.md`). Play can't make an app's first release through its API, so the first
 `.aab` is uploaded by hand; every release after that is uploaded by the steps below. MyTVPlayer's service account can
 be used here too: invite its email in MyPlexPlayer's Play Console (step 2) and use the same JSON key (step 3).
 
 1. **Google Cloud** (free, no billing needed): at [console.cloud.google.com](https://console.cloud.google.com/), create a project, enable the **Google Play Android Developer API**, create a service account (no roles) and download a **JSON key** for it.
-2. **Play Console** › *Users and permissions* › *Invite new users*: the service account's email, with MyPlexPlayer under *App permissions* and **Release apps to testing tracks**.
+2. **Play Console** › *Users and permissions* › *Invite new users*: the service account's email, with MyPlexPlayer under *App permissions*, and the permissions **Release apps to testing tracks** and **Manage store presence** (for the Play listing workflow, see `store/README.md`).
 3. **GitHub** › TheITGuyGlobal › *Settings* › *Secrets and variables* › *Actions*: an organisation secret
    `PLAY_SERVICE_ACCOUNT_JSON` holding the whole JSON file, which the apps share.
 
