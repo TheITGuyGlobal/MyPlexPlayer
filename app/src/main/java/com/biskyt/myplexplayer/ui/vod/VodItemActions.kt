@@ -29,6 +29,10 @@ fun greyedDelete(series: Boolean = false): ItemAction =
 fun episodeDescriptionOption(d: DescribedEpisode, open: () -> Unit): ItemAction =
     episodeDescriptionAction(d, open) ?: greyedOption(appString(R.string.player_description))
 
+/** The favourite option of a title ([favourite]; null until read: greyed out in its place). */
+fun favouriteOption(favourite: Boolean?, setFavourite: (Boolean) -> Unit): ItemAction =
+    favourite?.let { favouriteAction(it, setFavourite) } ?: greyedOption(favouriteLabel(false))
+
 /**
  * A film's own options, as its page's More… has them: Watched or Not watched ([watched]; [setWatched]), favourites
  * ([favourite]; null until read: greyed out), then the server's details' options ([titleActions]), then Delete the film
@@ -45,7 +49,7 @@ fun filmOwnActions(
     delete: (() -> Unit)?
 ): List<ItemAction> = listOf(
     markWatched(watched, setWatched),
-    favourite?.let { favouriteAction(it, setFavourite) } ?: greyedOption(favouriteLabel(false)),
+    favouriteOption(favourite, setFavourite),
 ) + titleActions + (delete?.let { deleteAction(title, it) } ?: greyedDelete())
 
 /**

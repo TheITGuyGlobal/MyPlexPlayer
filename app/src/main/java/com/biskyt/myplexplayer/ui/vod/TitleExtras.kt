@@ -113,7 +113,7 @@ fun titleExtraActions(
     extras: TitleExtras?,
     open: (TitlePanel) -> Unit,
     /** Whether [extras] are still read (null and not [reading]: the server could not be reached). */
-    reading: Boolean = extras == null,
+    reading: Boolean,
 ): List<ItemAction> {
     val playTrailer = rememberTrailerOpener()
     val tmdbOn by c.tmdbOn.collectAsState()
@@ -201,14 +201,13 @@ fun tabOf(film: Boolean) = if (film) Tab.MOVIES else Tab.SERIES
 
 /**
  * A title's options away from its page: [base] (what the card itself offers), then what its page's More… offers
- * ([more]: by default [titleExtraActions]; it gets what opens a panel). The options show once [ready] (what they read
- * from the app's own database, so that none moves later). One of the title's panels opens in place of the options. Back on it goes back to the options, on the option that opened it
- * (the owner, 2026-11-26). Film or series [id] is on [playlistId].
+ * ([more]: it gets what opens a panel). The options show once [ready] (what they read from the app's own database, so
+ * that none moves later). One of the title's panels opens in place of the options. Back on it goes back to the
+ * options, on the option that opened it (the owner, 2026-11-26). Film or series [id] is on [playlistId].
  */
 @Composable
 @Suppress("LongParameterList") // the title, as titleExtraActions takes it
 fun TitleOptions(
-    c: AppContainer,
     playlistId: Long,
     id: Long,
     film: Boolean,
@@ -216,11 +215,8 @@ fun TitleOptions(
     extras: TitleExtras?,
     base: List<ItemAction>,
     close: () -> Unit,
-    ready: Boolean = true,
-    reading: Boolean = extras == null,
-    more: @Composable (open: (TitlePanel) -> Unit) -> List<ItemAction> = { open ->
-        titleExtraActions(c, playlistId, id, film, title, extras, open, reading)
-    },
+    ready: Boolean,
+    more: @Composable (open: (TitlePanel) -> Unit) -> List<ItemAction>,
 ) {
     var panel by remember { mutableStateOf<TitlePanel?>(null) }
     val used = remember { mutableStateOf<OptionPlace?>(null) }

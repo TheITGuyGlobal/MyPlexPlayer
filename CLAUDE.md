@@ -706,8 +706,11 @@ touch. It's written in Kotlin with Compose for TV, Media3/ExoPlayer and Room.
       less than its 90 s for all requests. The count is for providers that answer "503" after 10 s.
     - Left out: 1.69.2's list of playlists after a delete, 1.69.3's address of the free guide, 1.70.0's user agent
       setting and 1.71.0's catch-up times (IPTV only).
-  - In 1.38.1: from 1.70.0 (`6cea34a`), the phone player has no "Next episode" button, as on a TV (the owner,
+  - In 1.39.0: from 1.70.0 (`6cea34a`), the phone player has no "Next episode" button, as on a TV (the owner,
     2026-12-30). "Episodes" opens the series page.
+    - Also 1.72.0 (`94cd61b`; merge `fd743d8`): a card's options are the same on every screen (the owner, 2026-12-30).
+      See **A card's options** below. `VodOptions.kt` and `FindProgramme.kt` are this app's own (its options have the
+      Plex parts). `vodActions` is deleted. Left out: Download, and its `rememberTmdb` (none here).
   - 1.64.0 to 1.64.3 (the playlist's phone page) do not apply. Their changes to the shared core `net/PhoneForm.kt`
     (`PhoneField`, `PhoneInput`, `PhoneChoice`), `ui/common/PhoneEntry.kt` and the renamed `settings_phone_*` strings
     are not taken (the owner, 2026-12-22: "leave PhoneForm as it is"). So `PhoneForm.kt` here is MyTVPlayer's from
@@ -1153,6 +1156,14 @@ These are built in already (or planned, for the Plex ones). Keep them when chang
   shown greyed out until it answers, and stays greyed out when there is nothing (no cast, no links, Delete on a server
   that does not allow it). See `greyedOption` (VodItemActions.kt), `titleActions`, `TitleOptions(ready)`,
   `TitleExtrasRead` and `OptionsInPlaceUiTest`.
+- **A card's options are the same on every screen** (1.39.0, the owner, 2026-12-30, from MyTVPlayer 1.72.0):
+  - A film or series: `VodOptions` (`ui/vod/VodOptions.kt`), on Home's favourites and recently added rows, in the grids,
+    in Search and for the launcher. It has the page's More… options, with Watched and Delete. A place adds only Move. A
+    new option for a card goes there, not in a screen. The title pages' More… have their own lists: add it there too.
+  - A Continue watching card keeps its own options (`CarryOnOptions`), with no Delete the series (the owner, 2026-11-25).
+  - A TV programme: `ChannelOptionsPanel` (`ui/live/ChannelOptionsSheet.kt`), in the TV guide and Search. Live TV adds
+    its own: the switch of view, Move and Hide.
+  - `VodOptionsUiTest` compares the options of one title on each screen.
 - **Movies and TV Shows grids** (0.10.0): Category, Filter and Sort pills above the grid (no category column). The
   remote's routes off the top row are the owner's rule, tested in `GridRoutesUiTest`: up goes to the pills only from a
   poster under them, otherwise to the menu; right off the row's end goes to the pills only from a short row.

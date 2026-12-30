@@ -6,6 +6,7 @@ import com.biskyt.myplexplayer.core.plex.PlexRecordingRule
 import com.biskyt.myplexplayer.data.PlexSources
 import com.biskyt.myplexplayer.data.db.AppDatabase
 import com.biskyt.myplexplayer.data.plexChannelId
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlinx.serialization.json.Json
@@ -66,7 +67,7 @@ class FakePlex : AutoCloseable {
     @Volatile var extrasOf: Map<String, List<String>> = emptyMap()
 
     /** The keys of the titles asked for with their extras (`includeExtras=1`), in order. */
-    val extrasAsked: MutableList<String> = java.util.concurrent.CopyOnWriteArrayList()
+    val extrasAsked: MutableList<String> = CopyOnWriteArrayList()
 
     /** Images by their path on the server (a thumb's), served through the image service; none: not found (404). */
     @Volatile var images: (String) -> ByteArray? = { null }
@@ -93,7 +94,7 @@ class FakePlex : AutoCloseable {
 
     /** How often the server was asked whether it allows deletion. */
     @Volatile var deletionAsked = 0
-    val deleted: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
+    val deleted: MutableList<String> = CopyOnWriteArrayList()
 
     /** Each show's "Delete episodes after playing" (by ratingKey; 0, never, when not set). */
     val autoDelete: MutableMap<String, Int> = java.util.concurrent.ConcurrentHashMap()
@@ -105,11 +106,11 @@ class FakePlex : AutoCloseable {
     @Volatile var copies = true
 
     /** The sessions a direct stream was started for (its playlist asked for), and those stopped. */
-    val streamed: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
-    val stopped: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
+    val streamed: MutableList<String> = CopyOnWriteArrayList()
+    val stopped: MutableList<String> = CopyOnWriteArrayList()
 
     /** The progress reports (timeline) received: ratingKey, state, time and session. */
-    val reports: MutableList<List<String?>> = java.util.Collections.synchronizedList(mutableListOf())
+    val reports: MutableList<List<String?>> = CopyOnWriteArrayList()
 
     val url: String get() = server.url("/").toString().trimEnd('/')
 
@@ -201,11 +202,11 @@ class FakePlex : AutoCloseable {
     @Volatile var liveGone = false
 
     /** The live sessions (their paths) whose stream was asked for, each time it was. */
-    val liveStreamed: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
+    val liveStreamed: MutableList<String> = CopyOnWriteArrayList()
 
     /** The channels tuned (asked for, failed or not), in order, and the live sessions stopped (their paths): each tune takes a tuner till then. */
-    val tuned: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
-    val liveStopped: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
+    val tuned: MutableList<String> = CopyOnWriteArrayList()
+    val liveStopped: MutableList<String> = CopyOnWriteArrayList()
 
     /** The people Discover and the server know (see FakeDiscover.kt). */
     @Volatile var people: List<FakePerson> = emptyList()
@@ -220,13 +221,13 @@ class FakePlex : AutoCloseable {
     @Volatile var discoverShows: Map<String, FakeShowFacts> = emptyMap()
 
     /** The Discover requests (a person or their credits, by path), in order. */
-    val discovered: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
+    val discovered: MutableList<String> = CopyOnWriteArrayList()
 
     /** How many requests it has had. */
     val requestCount: Int get() = server.requestCount
 
     /** The paths asked for, in order. */
-    val paths: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
+    val paths: MutableList<String> = CopyOnWriteArrayList()
 
     /** Set, the library list (`/library/sections`) answers only once counted down, or after 30 s at most. */
     @Volatile var sectionsHeld: CountDownLatch? = null
@@ -418,7 +419,7 @@ class FakePlex : AutoCloseable {
     data class Rule(val key: String, val type: Int, val guid: String, val prefs: Map<String, String>)
 
     /** The recording rules, made with Record (each one's airings follow from the guide, see [airings]). */
-    val rules: MutableList<Rule> = java.util.Collections.synchronizedList(mutableListOf())
+    val rules: MutableList<Rule> = CopyOnWriteArrayList()
 
     /** Airings cancelled one at a time (their programme's guid). */
     val cancelledAirings: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
@@ -439,13 +440,13 @@ class FakePlex : AutoCloseable {
     )
 
     /** Finished recordings, listed as `complete` with the airings scheduled (see [recordedGrab]). */
-    val recorded: MutableList<Recorded> = java.util.Collections.synchronizedList(mutableListOf())
+    val recorded: MutableList<Recorded> = CopyOnWriteArrayList()
 
     /** How many seconds a tune's capture buffer holds (null: the tune's answer has none). */
     @Volatile var bufferHeldS: Double? = null
 
     /** The offset each live session's stream was asked for from, in order (null: the live edge). */
-    val liveOffsets: MutableList<String?> = java.util.Collections.synchronizedList(mutableListOf())
+    val liveOffsets: MutableList<String?> = CopyOnWriteArrayList()
 
     /** Refuses recording, as a server does for someone who isn't its admin. */
     @Volatile var recordingRefused = false

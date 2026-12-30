@@ -2,7 +2,9 @@
 
 Each version's section becomes its GitHub release notes, so it is written for the people using the app.
 
-## 1.38.1
+## 1.39.0
+- The options of a movie or show are the same in Search, Movies, TV Shows and Home.
+- The options of a TV programme in Search are the same as in the TV guide.
 - The phone player has no "Next episode" button, as on a TV.
 
 ## 1.38.0

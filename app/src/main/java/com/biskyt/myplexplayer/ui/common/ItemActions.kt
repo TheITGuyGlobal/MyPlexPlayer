@@ -106,19 +106,6 @@ fun favouriteFlash(added: Boolean) = appString(if (added) R.string.common_favour
 /** What every channel menu offers (search, the player): add it to favourites or take it off. */
 fun channelActions(favourite: Boolean, setFavourite: (Boolean) -> Unit): List<ItemAction> = listOf(favouriteAction(favourite, setFavourite))
 
-/**
- * What a movie or series menu offers (search, Home): open it, and add or remove it from favourites once that's known
- * ([favourite] null until read: "Add" for a favourite would undo it).
- */
-fun vodActions(playlistId: Long, type: String, id: Long, favourite: Boolean?, setFavourite: (Boolean) -> Unit): List<ItemAction> =
-    listOfNotNull(
-        ItemAction.Open(
-            appString(if (type == CAT_MOVIE) R.string.search_open_movie else R.string.search_open_series),
-            vodDetails(playlistId, type, id)
-        ),
-        favourite?.let { f -> favouriteAction(f, setFavourite) }
-    )
-
 /** "Mark as watched", or for one [watched], "Mark as unwatched". */
 fun markWatched(watched: Boolean, setWatched: (Boolean) -> Unit) =
     ItemAction.Run(appString(if (watched) R.string.common_mark_unwatched else R.string.common_mark_watched)) { setWatched(!watched) }

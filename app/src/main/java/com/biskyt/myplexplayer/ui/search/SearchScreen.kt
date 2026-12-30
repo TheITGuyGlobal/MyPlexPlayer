@@ -22,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -39,6 +40,7 @@ import com.biskyt.myplexplayer.data.SearchResults
 import com.biskyt.myplexplayer.data.db.CAT_MOVIE
 import com.biskyt.myplexplayer.data.db.CAT_SERIES
 import com.biskyt.myplexplayer.data.db.ChannelEntity
+import com.biskyt.myplexplayer.data.db.ChannelProgramme
 import com.biskyt.myplexplayer.data.db.ProgrammeHit
 import com.biskyt.myplexplayer.data.db.VodCard
 import com.biskyt.myplexplayer.data.programmeTitle
@@ -71,15 +73,16 @@ import com.biskyt.myplexplayer.ui.common.rememberMinuteClock
 import com.biskyt.myplexplayer.ui.common.rememberRecordings
 import com.biskyt.myplexplayer.ui.common.restoreFocusIf
 import com.biskyt.myplexplayer.ui.common.titledRow
-import com.biskyt.myplexplayer.ui.common.vodActions
 import com.biskyt.myplexplayer.ui.common.vodDetails
-import com.biskyt.myplexplayer.ui.live.RecordOptions
+import com.biskyt.myplexplayer.ui.live.ChannelOptionsPanel
 import com.biskyt.myplexplayer.ui.phone.PhoneSearch
 import com.biskyt.myplexplayer.ui.theme.LocalFormFactor
 import com.biskyt.myplexplayer.ui.theme.Palette
+import com.biskyt.myplexplayer.ui.vod.VodOptions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -89,6 +92,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -102,7 +107,9 @@ class SearchViewModel(private val c: AppContainer, initialQuery: String = "") : 
         val query: String = "",
         val results: SearchResults? = null,
         val failed: Boolean = false,
-        val limits: SearchLimits = SearchLimits()
+        val limits: SearchLimits = SearchLimits(),
+        /** How many titles were deleted or marked before it (see [marked]). */
+        val changes: Int = 0
     )
 
     /** The search (playlist and text) that "More results" raised the limits for, with them: another search starts again. */
@@ -118,16 +125,30 @@ class SearchViewModel(private val c: AppContainer, initialQuery: String = "") : 
         raised.value = Triple(now.playlistId, now.query, now.limits.more(kind))
     }
 
+    /** A title found was marked as watched or not from its options. */
+    private val marked = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    fun titleMarked() {
+        marked.tryEmit(Unit)
+    }
+
     /** Results for the query once typing pauses; the previous results stay up meanwhile. */
     val found: StateFlow<Found> =
-        combine(c.settings.activePlaylistId, query.debounce(300).map { it.trim() }.distinctUntilChanged(), raised) { pid, q, more ->
-            Triple(pid, q, more.third.takeIf { more.first == pid && more.second == q } ?: SearchLimits())
+        combine(
+            c.settings.activePlaylistId,
+            query.debounce(300).map { it.trim() }.distinctUntilChanged(),
+            raised,
+            // Counted: the results are read again after a title is deleted, or marked as watched or not.
+            merge(c.vod.deletedTitles, marked).scan(0) { n, _ -> n + 1 }
+        ) { pid, q, more, changes ->
+            Triple(pid, q, more.third.takeIf { more.first == pid && more.second == q } ?: SearchLimits()) to changes
         }
             .distinctUntilChanged()
-            .mapLatest { (pid, q, limits) ->
+            .mapLatest { (asked, changes) ->
+                val (pid, q, limits) = asked
                 // A failed search (e.g. the database busy rebuilding) is shown, never allowed to end searching.
                 try {
-                    Found(pid, q, search(pid, q, limits), limits = limits)
+                    Found(pid, q, search(pid, q, limits, changes), limits = limits, changes = changes)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
@@ -139,10 +160,10 @@ class SearchViewModel(private val c: AppContainer, initialQuery: String = "") : 
 
     /**
      * The results for [q]. When only the limit of one kind differs from the results shown ("More results"), only that
-     * kind is read again. Any other search for the same text reads them all again.
+     * kind is read again. Any other search for the same text, also after a change of a title ([changes]), reads them all.
      */
-    private suspend fun search(pid: Long, q: String, limits: SearchLimits): SearchResults? {
-        val shown = found.value.takeIf { it.playlistId == pid && it.query == q && !it.failed }
+    private suspend fun search(pid: Long, q: String, limits: SearchLimits, changes: Int): SearchResults? {
+        val shown = found.value.takeIf { it.playlistId == pid && it.query == q && !it.failed && it.changes == changes }
         val raisedFor = SearchKind.entries.filter { shown != null && limits.of(it) != shown.limits.of(it) }
         val results = shown?.results
         return if (results != null && raisedFor.size == 1) {
@@ -167,11 +188,11 @@ class SearchViewModel(private val c: AppContainer, initialQuery: String = "") : 
     fun setChannelFavourite(pid: Long, streamId: Long, favourite: Boolean) =
         viewModelScope.launch { c.channels.setFavourite(pid, streamId, favourite) }
 
-    fun setVodFavourite(pid: Long, type: String, id: Long, favourite: Boolean) =
-        viewModelScope.launch { c.vod.setFavourite(pid, type, id, favourite) }
-
     /** The result last opened (see [resultKey]): back from it, the focus returns to it. */
     var opened: String? = null
+
+    /** The result that had the remote last (its key); null once the search box has it. */
+    var focused: String? = null
 
     /** Set on returning to the results, until the result last opened has the focus again. */
     var restoreFocusPending by mutableStateOf(false)
@@ -216,6 +237,17 @@ fun SearchScreen(initialQuery: String = "") {
     /** Back from a result, the focus goes to it again. */
     @Composable
     fun returnFocus(key: String) = Modifier.restoreFocusIf(vm.restoreFocusPending && vm.opened == key) { vm.restoreFocusPending = false }
+        .onFocusChanged { if (it.hasFocus) vm.focused = key }
+
+    val before = remember { mutableStateOf(found) }
+    LaunchedEffect(found) {
+        val next = inPlaceOf(vm.focused, before.value, found)
+        before.value = found
+        if (next != null) {
+            vm.opened = next
+            vm.restoreFocusPending = true
+        }
+    }
 
     // After "More results", the first of the new results takes the focus, as a result does on the way back to it.
     LaunchedEffect(results) {
@@ -234,6 +266,12 @@ fun SearchScreen(initialQuery: String = "") {
         vm.opened = key
         nav.push(screen)
     }
+
+    /** Opens the options of [result], whose card is [key]. Back from a screen that one opens, its card has the focus. */
+    fun pick(key: String, result: Picked) {
+        vm.opened = key
+        picked = result
+    }
     TabScaffold(null) {
         LazyColumn(
             // Room above the search box for its glow, which the list would cut off.
@@ -245,7 +283,7 @@ fun SearchScreen(initialQuery: String = "") {
                     value = query,
                     onValueChange = { vm.query.value = it },
                     placeholder = stringResource(R.string.search_placeholder),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) vm.focused = null },
                     leading = { Icon(AppIcons.Search, null, tint = Palette.textDim, modifier = Modifier.size(20.dp)) },
                     editing = editing
                 )
@@ -261,7 +299,7 @@ fun SearchScreen(initialQuery: String = "") {
                     @Composable
                     fun VodResult(type: String, card: VodCard, favourites: Set<Long>) {
                         val key = resultKey(type, card.id)
-                        val options = { picked = Picked.Vod(type, card) }
+                        val options = { pick(key, Picked.Vod(type, card)) }
                         PosterCard(card, returnFocus(key), favourite = card.id in favourites, onLongClick = options) {
                             open(key, vodDetails(pid, type, card.id))
                         }
@@ -284,7 +322,7 @@ fun SearchScreen(initialQuery: String = "") {
                             it,
                             vm.nowNext,
                             now,
-                            { picked = Picked.Channel(it.streamId, it.name) },
+                            { pick(key, Picked.Channel(it.streamId, it.name)) },
                             returnFocus(key),
                             favourite = it.streamId in favouriteChannels,
                             // A Plex server's one Live TV category has no name: the full name, with no category line.
@@ -298,7 +336,7 @@ fun SearchScreen(initialQuery: String = "") {
                         item { SectionTitle(stringResource(R.string.search_on_tv), Modifier.padding(top = SECTION_GAP)) }
                         items(results.programmes, key = ::programmeKey) { p ->
                             val key = programmeKey(p)
-                            val options = { picked = Picked.Channel(p.streamId, p.channelName, p) }
+                            val options = { pick(key, Picked.Channel(p.streamId, p.channelName, p)) }
                             // The remote's Record button opens its options too, which can record it.
                             ProgrammeRow(
                                 p,
@@ -320,37 +358,43 @@ fun SearchScreen(initialQuery: String = "") {
 }
 
 /**
- * What can be done with a result: watch or open it, favourites, and for channels the guide source. The options show
- * once the favourites (and a channel) are read from the app's own database, so that none comes in later (the owner,
+ * What can be done with a result: the options that it has everywhere (the owner, 2026-12-30, MyTVPlayer 1.72.0). For a
+ * film or series, those of Home and its grid, for a programme, the TV guide's, and for a channel, Home's. They show once
+ * the favourites (and a channel) are read from the app's own database, so that none comes in later (the owner,
  * 2026-12-10: the options must not move).
  */
 @Composable
 internal fun ResultOptions(item: Picked, pid: Long, vm: SearchViewModel, onDismiss: () -> Unit) {
-    val (title, actions) = when (item) {
-        is Picked.Channel -> {
-            val favourites by vm.favourites.channels.collectAsState()
-            // Null until read; empty when the channel is gone (then it has no favourite option).
-            val channel by produceState<List<ChannelEntity>?>(null, item) { value = listOfNotNull(vm.channel(pid, item.streamId)) }
-            val f = favourites ?: return
-            val ch = (channel ?: return).firstOrNull()
-            item.name to
-                listOf(ItemAction.Open(stringResource(R.string.common_watch), Screen.Player(pid, item.streamId, ChannelFilter.All))) +
-                ch?.let { channelActions(it.streamId in f) { add -> vm.setChannelFavourite(pid, it.streamId, add) } }.orEmpty()
-        }
-        is Picked.Vod -> {
-            val favourites by vm.favourites.of(item.type).collectAsState()
-            val f = favourites ?: return
-            item.card.title to vodActions(pid, item.type, item.card.id, item.card.id in f) {
-                vm.setVodFavourite(pid, item.type, item.card.id, it)
-            }
-        }
-    }
-    val programme = (item as? Picked.Channel)?.programme
-    ItemActionsPanel(title, actions, onDismiss) {
-        // MyPlexPlayer's own: recording it with Plex's DVR.
-        if (programme != null) RecordOptions(pid, programme.guid, programme.showGuid, programme.startMs, programme.stopMs, onDismiss)
+    when (item) {
+        is Picked.Channel -> ChannelResultOptions(item, pid, vm, onDismiss)
+        is Picked.Vod -> VodOptions(pid, item.type, item.card, onDismiss, onWatched = vm::titleMarked)
     }
 }
+
+@Composable
+private fun ChannelResultOptions(item: Picked.Channel, pid: Long, vm: SearchViewModel, onDismiss: () -> Unit) {
+    val nav = LocalNavigator.current
+    val favourites by vm.favourites.channels.collectAsState()
+    // Null until read; empty when the channel is gone (then it has no favourite option).
+    val channel by produceState<List<ChannelEntity>?>(null, item) { value = listOfNotNull(vm.channel(pid, item.streamId)) }
+    val favourite = item.streamId in (favourites ?: return)
+    val ch = (channel ?: return).firstOrNull()
+    val player = Screen.Player(pid, item.streamId, ChannelFilter.All)
+    val setFavourite = { add: Boolean ->
+        vm.setChannelFavourite(pid, item.streamId, add)
+        Unit
+    }
+    if (ch != null && item.programme != null) {
+        ChannelOptionsPanel(ch, favourite, setFavourite, { nav.push(player) }, onDismiss, item.programme.toChannelProgramme())
+    } else {
+        val watch = ItemAction.Open(stringResource(R.string.common_watch), player)
+        ItemActionsPanel(item.name, listOf(watch) + if (ch == null) emptyList() else channelActions(favourite, setFavourite), onDismiss)
+    }
+}
+
+/** The programme found, as the guide's options take it (its kind and description are read from the guide). */
+private fun ProgrammeHit.toChannelProgramme() =
+    ChannelProgramme(streamId, startMs, stopMs, title, subtitle, description = null, guid = guid, showGuid = showGuid)
 
 @Composable
 private fun ProgrammeRow(
@@ -391,6 +435,22 @@ private fun resultKey(kind: String, id: Long) = "$kind$id"
 
 /** A programme's key, in the list and for [SearchViewModel.opened]. */
 private fun programmeKey(p: ProgrammeHit) = "p${p.streamId}:${p.startMs}"
+
+/**
+ * The film or series that takes the focus after the one with it ([focused]) was deleted: the one now in its place, or
+ * the last. Null when [focused] is still there, or when it is not a film or series.
+ */
+private fun inPlaceOf(focused: String?, before: SearchViewModel.Found, now: SearchViewModel.Found): String? {
+    if (focused == null || before.query != now.query || before.playlistId != now.playlistId) return null
+    return listOf(SearchKind.SERIES, SearchKind.MOVIES).firstNotNullOfOrNull { kind ->
+        val place = before.results?.keysOf(kind).orEmpty().indexOf(focused)
+        val keys = now.results?.keysOf(kind).orEmpty()
+        if (place < 0 || focused in keys) null else keys.getOrNull(place) ?: keys.lastOrNull()
+    }
+}
+
+/** The keys of all the results of [kind] (see [keyAt]). */
+private fun SearchResults.keysOf(kind: SearchKind): List<String> = List(count(kind)) { keyAt(kind, it).orEmpty() }
 
 /** The key of the result of [kind] at [index] (see [resultKey], [programmeKey]), or null if there is none. */
 private fun SearchResults.keyAt(kind: SearchKind, index: Int): String? = when (kind) {

@@ -10,16 +10,12 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import com.biskyt.myplexplayer.AppContainer
-import com.biskyt.myplexplayer.core.epg.ProgrammeKind
 import com.biskyt.myplexplayer.data.ChannelFilter
 import com.biskyt.myplexplayer.data.db.CAT_LIVE
-import com.biskyt.myplexplayer.data.db.CAT_MOVIE
-import com.biskyt.myplexplayer.data.db.CAT_SERIES
 import com.biskyt.myplexplayer.data.db.CategoryEntity
 import com.biskyt.myplexplayer.data.db.ChannelEntity
 import com.biskyt.myplexplayer.data.db.ChannelProgramme
 import com.biskyt.myplexplayer.ui.PickedLists
-import com.biskyt.myplexplayer.ui.Screen
 import com.biskyt.myplexplayer.ui.common.CategoryFilter
 import com.biskyt.myplexplayer.ui.common.FavouriteMover
 import com.biskyt.myplexplayer.ui.common.NumberEntry
@@ -28,7 +24,6 @@ import com.biskyt.myplexplayer.ui.common.openOnShown
 import com.biskyt.myplexplayer.ui.common.reveal
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -120,31 +115,6 @@ class LiveViewModel(
     }
 
     /**
-     * What "find" can offer for a guide programme (a ProgrammeKind): a series, a film, or (unknown) a search for its
-     * title. Null for news, sport and the like, and with no title to look for.
-     */
-    fun findKind(p: ChannelProgramme): Int? = p.kind.takeUnless { it == ProgrammeKind.OTHER || p.title.isBlank() }
-
-    private var findJob: Job? = null
-
-    /** Opens the programme's series (at its episode) or film, or a search for its title when the playlist doesn't have it. */
-    fun find(ch: ChannelEntity, p: ChannelProgramme, kind: Int, open: (Screen) -> Unit) {
-        if (findJob?.isActive == true) return // a second press while the first is still looking
-        findJob = viewModelScope.launch {
-            val pid = ch.playlistId
-            open(
-                when (kind) {
-                    ProgrammeKind.SERIES -> c.vod.findTitle(pid, p.title, CAT_SERIES)?.let {
-                        Screen.SeriesDetails(pid, it, p.season, p.episode)
-                    }
-                    ProgrammeKind.MOVIE -> c.vod.findTitle(pid, p.title, CAT_MOVIE)?.let { Screen.MovieDetails(pid, it) }
-                    else -> null
-                } ?: Screen.Search(p.title)
-            )
-        }
-    }
-
-    /**
      * Channel to give focus to when the list or guide is shown again (after the player, or after switching view).
      * Updated as focus moves; a plain field, so moving focus never recomposes anything.
      */
@@ -188,8 +158,6 @@ class LiveViewModel(
 
     /** Digits typed on the remote jump straight to that channel number. */
     val numberEntry = NumberEntry(viewModelScope) { n -> c.channels.byNumber(playlistId.value, n)?.let { playNumber(it) } }
-
-    fun toggleFavourite(ch: ChannelEntity) = setFavourite(ch, ch.streamId !in favouriteIds.value.orEmpty())
 
     fun setFavourite(ch: ChannelEntity, favourite: Boolean) = viewModelScope.launch {
         // Taken off Favourites while they show: it leaves the list, so the options close and focus moves on.
