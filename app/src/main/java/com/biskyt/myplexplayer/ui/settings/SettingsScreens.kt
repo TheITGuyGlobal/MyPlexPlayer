@@ -46,6 +46,7 @@ import com.biskyt.myplexplayer.core.ui.AccentPalette
 import com.biskyt.myplexplayer.core.ui.BackdropLevel
 import com.biskyt.myplexplayer.data.BufferSize
 import com.biskyt.myplexplayer.data.LayoutMode
+import com.biskyt.myplexplayer.data.PicturePlace
 import com.biskyt.myplexplayer.data.Settings
 import com.biskyt.myplexplayer.data.TrailerApp
 import com.biskyt.myplexplayer.data.accentName
@@ -205,6 +206,7 @@ fun PlaybackSettingsScreen() {
     // The Dolby Digital encoder's library is loaded the first time: not on the main thread. The page waits for it, so
     // that its rows do not move under the focus.
     val dolby = produceState<Boolean?>(null) { value = withContext(Dispatchers.IO) { Ac3Encoder.available } }.value ?: return
+    val touch = !LocalFormFactor.current.isTv
     SettingsPage(stringResource(R.string.settings_playback_title)) {
         item {
             CycleSettingRow(
@@ -263,6 +265,20 @@ fun PlaybackSettingsScreen() {
                 stringResource(R.string.settings_match_frame_rate_help),
                 { vm.update { it.copy(matchFrameRate = !it.matchFrameRate) } }
             ) { Toggle(s.matchFrameRate) }
+        }
+        if (touch) {
+            item {
+                val label = when (s.picturePlace) {
+                    PicturePlace.MIDDLE -> R.string.settings_picture_place_middle
+                    PicturePlace.TOP -> R.string.settings_picture_place_top
+                }
+                CycleSettingRow(
+                    stringResource(R.string.settings_picture_place),
+                    stringResource(R.string.settings_picture_place_help),
+                    stringResource(label),
+                    { d -> vm.update { it.copy(picturePlace = PicturePlace.entries.cycle(it.picturePlace, d)) } }
+                )
+            }
         }
         item {
             val mode = when (s.subtitleMode) {

@@ -81,6 +81,7 @@ import com.biskyt.myplexplayer.core.player.OverlayState
 import com.biskyt.myplexplayer.core.player.RemoteKey
 import com.biskyt.myplexplayer.core.player.isMedia
 import com.biskyt.myplexplayer.core.player.passedOnByPanels
+import com.biskyt.myplexplayer.data.PicturePlace
 import com.biskyt.myplexplayer.data.Settings
 import com.biskyt.myplexplayer.data.programmeTitle
 import com.biskyt.myplexplayer.player.MatchFrameRate
@@ -170,7 +171,8 @@ internal fun PlayerFrame(
     val buttons = remember { FocusRequester() }
     var videoFocused by remember { mutableStateOf(false) }
     val acted = remember { arrayOfNulls<Key>(1) }
-    // Read only by the clock's row (as a State, so that a settings write recomposes only it, not the frame).
+    // A State, read only where it is used (the clock's row, the picture's layout), so that a settings write does not
+    // recompose the frame.
     val container = LocalContext.current.container
     val settings = remember { container.settings.settings }.collectAsState(initial = null)
     // A phone or an unfolded foldable (the owner, 2026-11-25): its own controls, with their own Back, clock and taps.
@@ -225,14 +227,17 @@ internal fun PlayerFrame(
     ) {
         vm.engine?.let { engine ->
             val presentation = rememberPresentationState(engine.player)
+            val top = { !tv && settings.value?.picturePlace == PicturePlace.TOP }
             PlayerSurface(
                 player = engine.player,
                 surfaceType = SURFACE_TYPE_SURFACE_VIEW,
-                modifier = Modifier.picture(vm.picture, presentation.videoSizeDp)
+                modifier = Modifier.picture(vm.picture, presentation.videoSizeDp, top = top)
             )
             // Over the picture's area, so picture subtitles land where the stream puts them; within the screen, so a
-            // zoomed picture doesn't push them off it.
-            Subtitles(engine.player, Modifier.picture(vm.picture, presentation.videoSizeDp, onScreen = true))
+            // zoomed picture doesn't push them off it. Under a picture at the top of a phone, text goes in the black space.
+            Subtitles(engine.player) { below ->
+                Modifier.picture(vm.picture, presentation.videoSizeDp, onScreen = true, below = below, top = top)
+            }
         }
         // On a phone, under the play button in the middle of the controls.
         WaitingLabel(vm, Modifier.align(Alignment.Center).then(if (tv) Modifier else Modifier.padding(top = 140.dp)))

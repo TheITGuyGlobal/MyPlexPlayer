@@ -27,7 +27,7 @@
     <string name="settings_auto_skip_intro">Saltar intros</string>
     <string name="settings_auto_skip_intro_help">Segundos que el botón Saltar cuenta antes; Atrás lo cancela. Desactivado: solo al pulsarlo.</string>
     <string name="settings_auto_skip_credits">Saltar créditos</string>
-    <string name="settings_auto_skip_credits_help">Igual para los créditos: los últimos de un episodio pasan al siguiente; los de una película la terminan.</string>
+    <string name="settings_auto_skip_credits_help">Igual para los créditos. Tras los créditos finales de una película o un episodio, el reproductor se cierra.</string>
     <string name="settings_auto_skip_wait">Esperar antes de saltar</string>
     <string name="settings_auto_skip_wait_help">Segundos desde el inicio de la intro o los créditos; el inicio marcado puede adelantarse.</string>
     <string name="settings_auto_skip_off">Desactivado</string>
@@ -220,6 +220,10 @@
     <string name="settings_server_test_none">plex.tv no da ninguna dirección para este servidor.</string>
     <string name="settings_match_frame_rate">Ajustar la frecuencia de imagen</string>
     <string name="settings_match_frame_rate_help">Cambia la frecuencia de actualización de la pantalla según el vídeo. La pantalla puede quedarse en negro un momento con el cambio.</string>
+    <string name="settings_picture_place">Posición de la imagen</string>
+    <string name="settings_picture_place_help">Arriba deja todo el espacio negro de una película panorámica debajo de la imagen</string>
+    <string name="settings_picture_place_middle">Centro</string>
+    <string name="settings_picture_place_top">Arriba</string>
     <string name="settings_trailer_app">Reproducir tráileres con</string>
     <string name="settings_trailer_app_help">Los tráileres de YouTube se abren en esta app. SmartTube los reproduce fuera de tu historial de YouTube.</string>
     <string name="settings_trailer_app_system">Sistema</string>

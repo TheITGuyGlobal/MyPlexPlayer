@@ -29,6 +29,9 @@ enum class BufferSize { SMALL, NORMAL, LARGE }
  */
 enum class LayoutMode { AUTO, TV, TOUCH }
 
+/** Where a picture lower than the screen goes, on a phone or a tablet (the owner, 2026-12-29): the middle, or the top edge. */
+enum class PicturePlace { MIDDLE, TOP }
+
 /**
  * The app that plays YouTube trailers (MyTVPlayer 1.66.0, the owner, 2026-12-23): whichever the system offers (the
  * default: any app that opens YouTube addresses, and the system asks when there are several), or one named here (see
@@ -60,6 +63,7 @@ data class Settings(
     val accent: Int = AccentPalette.DEFAULT,
     val largeText: Boolean = false,
     val layout: LayoutMode = LayoutMode.AUTO,
+    val picturePlace: PicturePlace = PicturePlace.MIDDLE,
     val trailerApp: TrailerApp = TrailerApp.SYSTEM,
     /**
      * On a touch screen, the system bars hidden on every screen, not only while watching (the owner, 2026-11-28: off by
@@ -114,6 +118,7 @@ class SettingsRepository(private val context: Context) {
         val accent = intPreferencesKey("accent")
         val largeText = booleanPreferencesKey("large_text")
         val layout = stringPreferencesKey("layout")
+        val picturePlace = stringPreferencesKey("picture_place")
         val trailerApp = stringPreferencesKey("trailer_app")
         val fullScreen = booleanPreferencesKey("full_screen")
         val backdrop = intPreferencesKey("backdrop_level")
@@ -173,6 +178,7 @@ class SettingsRepository(private val context: Context) {
             accent = valueOr(K.accent, d.accent),
             largeText = valueOr(K.largeText, d.largeText),
             layout = enumOr(this[K.layout], d.layout),
+            picturePlace = enumOr(this[K.picturePlace], d.picturePlace),
             trailerApp = enumOr(this[K.trailerApp], d.trailerApp),
             fullScreen = valueOr(K.fullScreen, d.fullScreen),
             backdropLevel = BackdropLevel.valid(valueOr(K.backdrop, d.backdropLevel)),
@@ -213,6 +219,7 @@ class SettingsRepository(private val context: Context) {
             prefs[K.accent] = s.accent
             prefs[K.largeText] = s.largeText
             prefs[K.layout] = s.layout.name
+            prefs[K.picturePlace] = s.picturePlace.name
             prefs[K.trailerApp] = s.trailerApp.name
             prefs[K.fullScreen] = s.fullScreen
             prefs[K.backdrop] = s.backdropLevel

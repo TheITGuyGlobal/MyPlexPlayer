@@ -27,7 +27,7 @@
     <string name="settings_auto_skip_intro">Pular aberturas</string>
     <string name="settings_auto_skip_intro_help">Segundos de contagem no botão Pular; Voltar cancela. Desativado: só ao apertar.</string>
     <string name="settings_auto_skip_credits">Pular créditos</string>
-    <string name="settings_auto_skip_credits_help">O mesmo para os créditos: os finais de um episódio vão para o próximo; os de um filme o encerram.</string>
+    <string name="settings_auto_skip_credits_help">O mesmo para os créditos. Após os créditos finais de um filme ou episódio, o player fecha.</string>
     <string name="settings_auto_skip_wait">Esperar antes de pular</string>
     <string name="settings_auto_skip_wait_help">Segundos após o início da abertura ou dos créditos; o início marcado pode vir adiantado.</string>
     <string name="settings_auto_skip_off">Desativado</string>
@@ -220,6 +220,10 @@
     <string name="settings_server_test_none">O plex.tv não dá nenhum endereço para este servidor.</string>
     <string name="settings_match_frame_rate">Ajustar taxa de quadros</string>
     <string name="settings_match_frame_rate_help">Muda a taxa de atualização da tela conforme o vídeo. A tela pode ficar preta por um instante na troca.</string>
+    <string name="settings_picture_place">Posição da imagem</string>
+    <string name="settings_picture_place_help">Em cima deixa todo o espaço preto de um filme panorâmico embaixo da imagem</string>
+    <string name="settings_picture_place_middle">Centro</string>
+    <string name="settings_picture_place_top">Em cima</string>
     <string name="settings_trailer_app">Reproduzir trailers com</string>
     <string name="settings_trailer_app_help">Os trailers do YouTube abrem neste app. O SmartTube os reproduz fora do seu histórico do YouTube.</string>
     <string name="settings_trailer_app_system">Sistema</string>
