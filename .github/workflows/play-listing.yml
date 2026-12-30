@@ -1,0 +1,41 @@
+name: Play listing
+
+# Puts the TV, phone and tablet screenshots in store/ in the place of those in Google Play, and the listing's text too if
+# asked (see store/README.md). Start it from the Actions tab, on main. It needs the PLAY_SERVICE_ACCOUNT_JSON secret, and
+# "Manage store presence" for that account in Play Console.
+
+on:
+  workflow_dispatch:
+    inputs:
+      text:
+        description: "Send the app name and the descriptions in store/listing too"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One at a time: Play keeps one open edit for each app. (A release's upload at the same time: the script tries again.)
+concurrency:
+  group: play-listing
+  cancel-in-progress: false
+
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check the branch
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::Run it on main, not $GITHUB_REF"; exit 1; }
+
+      - name: Install the Google libraries
+        run: pip install --quiet google-auth==2.40.3 requests==2.32.4
+
+      - name: Send the listing to Google Play
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          TEXT: ${{ inputs.text }}
+        run: python3 .github/scripts/play-listing.py $([ "$TEXT" != true ] || echo --text)

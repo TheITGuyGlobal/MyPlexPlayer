@@ -625,8 +625,8 @@ class FakePlex : AutoCloseable {
         }
     }
 
-    /** When the guide's first programmes began: fixed, as a server's guide is, whenever it's asked for. */
-    private val guideStart = System.currentTimeMillis() / 1000 - 1800
+    /** When the guide's first programmes began (in seconds): fixed, as a server's guide is, whenever it's asked for. */
+    @Volatile var guideStart = System.currentTimeMillis() / 1000 - 1800
 
     /**
      * Each channel's programme on when this began (half an hour in) and the one after, those on in the window asked

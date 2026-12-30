@@ -1,0 +1,1 @@
+A fast, free player for your own Plex server. Films, TV, Live TV and DVR.
