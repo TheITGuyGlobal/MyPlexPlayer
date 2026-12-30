@@ -57,6 +57,8 @@ class GuideGridKeysUiTest {
     private val plex = FakePlex().apply {
         channels = (1..CHANNELS).map { FakePlex.Channel("$it", "Channel %02d".format(it)) }
         laterHours = 12
+        // On a quarter hour: a programme that starts seconds before the grid's right edge is too narrow to see there.
+        guideStart = guideStart / QUARTER_SEC * QUARTER_SEC
     }
     private val app = ApplicationProvider.getApplicationContext<TestApp>()
 
@@ -221,5 +223,6 @@ class GuideGridKeysUiTest {
 
     private companion object {
         const val CHANNELS = 40
+        const val QUARTER_SEC = 15 * 60L
     }
 }

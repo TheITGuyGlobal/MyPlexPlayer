@@ -278,19 +278,6 @@ object AppIcons {
         lineTo(18f, 9f)
     }
 
-    /** Play, then a bar: the next episode. */
-    val NextEpisode = icon("next_episode", true) {
-        moveTo(6f, 5f)
-        verticalLineToRelative(14f)
-        lineToRelative(9f, -7f)
-        close()
-        moveTo(16f, 5f)
-        horizontalLineToRelative(3f)
-        verticalLineToRelative(14f)
-        horizontalLineToRelative(-3f)
-        close()
-    }
-
     /** A screen with a play mark in it. */
     val Trailer = icon("trailer", false, round = true) {
         moveTo(3f, 5f)

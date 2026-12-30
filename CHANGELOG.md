@@ -2,6 +2,11 @@
 
 Each version's section becomes its GitHub release notes, so it is written for the people using the app.
 
+## 1.39.0
+- The options of a movie or show are the same in Search, Movies, TV Shows and Home.
+- The options of a TV programme in Search are the same as in the TV guide.
+- The phone player has no "Next episode" button, as on a TV.
+
 ## 1.38.0
 - On a phone or tablet, you can put a wide picture at the top of the screen.
 - The picture is in the middle at first. Change it in Settings › Playback, "Picture position".

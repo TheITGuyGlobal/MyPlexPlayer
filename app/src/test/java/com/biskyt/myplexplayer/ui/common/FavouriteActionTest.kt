@@ -1,7 +1,5 @@
 package com.biskyt.myplexplayer.ui.common
 
-import com.biskyt.myplexplayer.data.db.CAT_MOVIE
-import com.biskyt.myplexplayer.data.db.CAT_SERIES
 import com.biskyt.myplexplayer.testutil.PlainApp
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -9,21 +7,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * Every menu's favourite option has the heart, filled for a favourite: films', series' and channels' (the owner,
- * 2026-11-22; MyTVPlayer 1.30.0).
- */
+/** Every menu's favourite option has the heart, filled for a favourite (the owner, 2026-11-22; MyTVPlayer 1.30.0). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = PlainApp::class)
 class FavouriteActionTest {
-    private fun heartOf(actions: List<ItemAction>) = (actions.last() as ItemAction.Run).icon
-
     @Test
-    fun `films, series and channels menus show the heart with their favourite option`() {
-        assertEquals(AppIcons.HeartOutline, heartOf(vodActions(1, CAT_MOVIE, 51, favourite = false) {}))
-        assertEquals(AppIcons.Heart, heartOf(vodActions(1, CAT_MOVIE, 51, favourite = true) {}))
-        assertEquals(AppIcons.Heart, heartOf(vodActions(1, CAT_SERIES, 77, favourite = true) {}))
-        assertEquals(AppIcons.HeartOutline, heartOf(channelActions(favourite = false) {}))
+    fun `the option has the heart, filled for a favourite`() {
+        assertEquals(AppIcons.HeartOutline, favouriteAction(favourite = false) {}.icon)
+        assertEquals(AppIcons.Heart, favouriteAction(favourite = true) {}.icon)
     }
 
     @Test

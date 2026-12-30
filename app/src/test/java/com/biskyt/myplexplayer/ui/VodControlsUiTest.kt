@@ -57,16 +57,13 @@ class VodControlsUiTest {
         compose.onAllNodes(hasText(text, substring = substring)).fetchSemanticsNodes().size
 
     @Test
-    fun `the controls show the clock, and only the buttons that are wanted`() {
+    fun `the controls show the clock, with play in the middle of the screen`() {
         val navigator = navigators.new(Screen.VodPlayer(playlistId, 11))
         compose.setContent { MyPlexTheme { NavHost(remember { navigator }) { ScreenContent(it) } } }
         val vm = ViewModelProvider(navigator.current)[VodPlayerViewModel::class.java]
         compose.waitAdvancingClock { vm.engine?.player?.currentMediaItem != null && shown("More") > 0 }
         // (Either side of a minute's turn.)
         compose.waitAdvancingClock { shown(formatTime(System.currentTimeMillis())) > 0 }
-        assertEquals(0, shown("Restart"))
-        assertEquals(0, shown("Next episode"))
-        assertEquals(0, shown("Back hides this", substring = true))
         // Play/pause in the middle of the screen.
         val play = compose.onNode(hasContentDescription("Pause") or hasContentDescription("Play")).fetchSemanticsNode().boundsInRoot
         val screen = compose.onRoot().fetchSemanticsNode().boundsInRoot

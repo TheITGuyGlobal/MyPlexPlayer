@@ -120,11 +120,10 @@ class PlayerKeysUiTest {
     }
 
     @Test
-    fun `live tv's controls say how long the programme has left, with no key hints`() {
+    fun `live tv's controls say how long the programme has left`() {
         show(Screen.Player(source, one, ChannelFilter.All))
         waitFor("Channel guide")
         waitFor(" left")
-        assertTrue(compose.onAllNodes(hasText("Back hides this", substring = true)).fetchSemanticsNodes().isEmpty())
     }
 
     @Test

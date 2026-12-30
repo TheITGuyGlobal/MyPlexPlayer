@@ -33,7 +33,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -98,7 +97,7 @@ class TitleExtrasUiTest {
         compose.onAllNodes(hasText(option) and hasClickAction()).onLast().performSemanticsAction(SemanticsActions.OnClick)
 
     @Test
-    fun `a film's Continue watching card offers its page's options, with no About`() {
+    fun `a film's Continue watching card offers its page's options`() {
         showHome()
         waitFor("The Long Harbour")
         options("The Long Harbour", first = true)
@@ -106,7 +105,6 @@ class TitleExtrasUiTest {
         // Once the server answers, as on the film's page.
         compose.waitForEnabled("Cast and crew")
         waitFor("Technical info")
-        assertFalse(compose.onAllNodes(hasText("About this film")).fetchSemanticsNodes().isNotEmpty())
         choose("Cast and crew")
         waitFor("Elias")
         // Back goes back to the card's options, on Cast and crew (the owner, 2026-11-26).

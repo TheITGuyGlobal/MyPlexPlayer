@@ -248,12 +248,16 @@ class VodRepository(
     }
 
     /**
-     * Whether [card] (a film, or a series: [type]) has been watched, for "Mark as watched / unwatched"; null where
+     * Whether film or series [id] ([type]) has been watched, for "Mark as watched / unwatched"; null where
      * that isn't offered (a series whose count isn't known, or a source gone).
      */
-    suspend fun watched(playlistId: Long, type: String, card: VodCard): Boolean? {
+    suspend fun watched(playlistId: Long, type: String, id: Long): Boolean? {
         if (playlists.get(playlistId) == null) return null
-        return if (type == CAT_MOVIE) vod.progress(playlistId, VOD_MOVIE, card.id)?.finished == true else card.unwatched?.let { it == 0 }
+        return if (type == CAT_MOVIE) {
+            vod.progress(playlistId, VOD_MOVIE, id)?.finished == true
+        } else {
+            vod.series(playlistId, id)?.unwatched?.let { it == 0 }
+        }
     }
 
     /**

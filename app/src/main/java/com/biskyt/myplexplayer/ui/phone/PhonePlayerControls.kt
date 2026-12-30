@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,7 +37,6 @@ import com.biskyt.myplexplayer.R
 import com.biskyt.myplexplayer.core.player.RemoteKey
 import com.biskyt.myplexplayer.data.programmeTitle
 import com.biskyt.myplexplayer.ui.LocalNavigator
-import com.biskyt.myplexplayer.ui.Screen
 import com.biskyt.myplexplayer.ui.common.AppIcons
 import com.biskyt.myplexplayer.ui.common.formatDuration
 import com.biskyt.myplexplayer.ui.common.formatTime
@@ -80,22 +78,18 @@ internal fun Modifier.phoneVideoTaps(vm: PlaybackViewModel): Modifier {
     }
 }
 
-/** A film or an episode: its title, the skip buttons, the play bar, and Episodes and Next episode for an episode. */
+/** A film or an episode: its title, the skip buttons, the play bar, and Episodes for an episode. */
 @Composable
 internal fun PhoneVodControls(vm: VodPlayerViewModel) {
     val nav = LocalNavigator.current
-
-    // In place of this player, as the menu's "Go to series" opens the series page (progress saved first).
-    fun replaceWith(screen: Screen) {
-        vm.beforeLeaving()
-        nav.replace(screen)
-    }
-    PhoneControls(vm, vm.title, vm.subtitle, { VodSeekRow(vm) }, live = false, trailing = {
-        vm.nextEpisodeScreen?.let { next ->
-            PhonePill(stringResource(R.string.phone_player_next_episode), light = true, icon = AppIcons.NextEpisode) { replaceWith(next) }
+    PhoneControls(vm, vm.title, vm.subtitle, { VodSeekRow(vm) }, live = false) {
+        vm.seriesPage?.let { page ->
+            PhonePill(stringResource(R.string.phone_player_episodes)) {
+                // In place of this player, as the menu's "Go to series" opens the series page (progress saved first).
+                vm.beforeLeaving()
+                nav.replace(page)
+            }
         }
-    }) {
-        vm.seriesPage?.let { page -> PhonePill(stringResource(R.string.phone_player_episodes)) { replaceWith(page) } }
     }
 }
 
@@ -134,7 +128,7 @@ internal fun PhoneLiveControls(vm: PlayerViewModel) {
  * The phone overlay over the video, as the approved mock-up has it: Back, the [title] and [subtitle], the VPN status
  * and the clock along the top; the skip buttons ([live]: the channel buttons) around play/pause in the
  * middle; the play bar ([seek]: null when there is none) and the pill buttons at the bottom: Audio, Subtitles,
- * [pills], More, and [trailing] at the right-hand end.
+ * [pills] and More.
  */
 @Composable
 private fun PhoneControls(
@@ -143,7 +137,6 @@ private fun PhoneControls(
     subtitle: String?,
     seek: (@Composable () -> Unit)?,
     live: Boolean,
-    trailing: @Composable RowScope.() -> Unit = {},
     pills: @Composable RowScope.() -> Unit = {}
 ) {
     Box(Modifier.fillMaxSize().background(Shade)) {
@@ -161,8 +154,6 @@ private fun PhoneControls(
                     PhonePill(stringResource(R.string.player_subtitles)) { vm.sheet = PlaybackViewModel.Sheet.SUBTITLES }
                     pills()
                     PhonePill(stringResource(R.string.player_more)) { vm.openMore() }
-                    Spacer(Modifier.weight(1f))
-                    trailing()
                 }
             }
         }

@@ -10,10 +10,7 @@ import com.biskyt.myplexplayer.launcher.Published
 import com.biskyt.myplexplayer.ui.theme.autoFindsTv
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeoutOrNull
 import org.robolectric.shadows.ShadowLooper
 
 /** The real app wiring, minus the background scheduler (WorkManager isn't set up under Robolectric). */
@@ -84,14 +81,21 @@ class TestApp : MyPlexApp() {
      * Stops the app's own work (syncs, flows) and waits for it, as long as is fair. Its calls first, so that no work
      * waits on one. A test that closes its fake server before this app ends calls it first: a sync started in the app's
      * scope (not a ViewModel's) can otherwise start a call while the server closes. True if the work stopped in time.
-     * A second call waits again only for work that did not stop at the first.
+     * A second call waits again only for work that did not stop at the first. The main thread's own work runs while this
+     * waits: work of the app's scope on Dispatchers.Main ends only there.
      */
     fun stopAppWork(): Boolean {
         container.http.dispatcher.cancelAll()
-        val stopped = runBlocking { withTimeoutOrNull(APP_WORK_STOP_MS) { container.appScope.coroutineContext.job.cancelAndJoin() } }
+        val work = container.appScope.coroutineContext.job
+        work.cancel()
+        val end = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(APP_WORK_STOP_MS)
+        while (!work.isCompleted && System.nanoTime() < end) {
+            ShadowLooper.shadowMainLooper().idle()
+            Thread.sleep(WORK_CHECK_MS)
+        }
         // Said, so that a failure in the next test (the database closed under the work) has its cause in the log.
-        if (stopped == null) System.err.println("TestApp: the app's work did not stop in $APP_WORK_STOP_MS ms")
-        return stopped != null
+        if (!work.isCompleted) System.err.println("TestApp: the app's work did not stop in $APP_WORK_STOP_MS ms")
+        return work.isCompleted
     }
 
     /**
@@ -114,6 +118,9 @@ class TestApp : MyPlexApp() {
     }
 
     private companion object {
+        /** Between two looks at whether the app's work has stopped. */
+        const val WORK_CHECK_MS = 5L
+
         /** A display frame, a little over 16ms. */
         const val FRAME_MS = 17L
         const val MAX_FRAMES = 100

@@ -20,22 +20,18 @@ import com.biskyt.myplexplayer.ui.common.ItemAction
 import com.biskyt.myplexplayer.ui.common.cancelRecordingAction
 import com.biskyt.myplexplayer.ui.common.stopSeriesAction
 
-/** [programme]'s recording options: see the other RecordOptions. */
-@Composable
-fun RecordOptions(playlistId: Long, programme: ChannelProgramme, close: () -> Unit) =
-    RecordOptions(playlistId, programme.guid, programme.showGuid, programme.startMs, programme.stopMs, close)
-
 /**
  * A guide programme's recording options (Plex's DVR, on the source [playlistId]): Record and Record series (new
  * airings only) when it isn't set to record; Cancel this recording, and for a series Stop recording the series, when
- * it is. These two ask first, in a panel over the options, as the DVR tab's do. The programme is Plex's [guid] (its
- * show's [showGuid]), from [startMs] to [stopMs]. Nothing for a programme that's over, or one the server gave no id
- * for. Each closes the options ([close]). While the server's recordings were never read, Record and Record series are
+ * it is. These two ask first, in a panel over the options, as the DVR tab's do. Nothing for a [programme] that's over,
+ * or one the server gave no id for. Each closes the options ([close]). While the server's recordings were never read, Record and Record series are
  * greyed out in their places, and read (the owner, 2026-12-10: the options must not move as data comes in).
  */
 @Composable
-fun RecordOptions(playlistId: Long, guid: String?, showGuid: String?, startMs: Long, stopMs: Long, close: () -> Unit) {
-    if (guid == null || stopMs <= System.currentTimeMillis()) return
+fun RecordOptions(playlistId: Long, programme: ChannelProgramme, close: () -> Unit) {
+    val guid = programme.guid
+    val showGuid = programme.showGuid
+    if (guid == null || programme.stopMs <= System.currentTimeMillis()) return
     val recordings = LocalContext.current.container.recordings
     val read by remember(playlistId) { recordings.watchRead(playlistId) }.collectAsState(recordings.read(playlistId))
     // Never read: nothing is set to record, as far as is known, and Record is greyed out until the server answers. If
@@ -51,7 +47,7 @@ fun RecordOptions(playlistId: Long, guid: String?, showGuid: String?, startMs: L
         close()
         recordings.action()
     }
-    val airing = state.airing(guid, startMs)
+    val airing = state.airing(guid, programme.startMs)
     val series = state.seriesRule(showGuid)
     // The question being asked, and what it is about (the panel's title).
     var asking by remember { mutableStateOf<Pair<String, ItemAction.Confirmed>?>(null) }

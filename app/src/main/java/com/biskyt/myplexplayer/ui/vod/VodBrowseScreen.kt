@@ -21,12 +21,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,7 +60,6 @@ import com.biskyt.myplexplayer.data.VodShow
 import com.biskyt.myplexplayer.data.VodSort
 import com.biskyt.myplexplayer.data.VodView
 import com.biskyt.myplexplayer.data.db.CAT_MOVIE
-import com.biskyt.myplexplayer.data.db.CAT_SERIES
 import com.biskyt.myplexplayer.data.db.CategoryEntity
 import com.biskyt.myplexplayer.data.db.PlaylistEntity
 import com.biskyt.myplexplayer.data.db.VodCard
@@ -95,7 +94,6 @@ import com.biskyt.myplexplayer.ui.common.collectIds
 import com.biskyt.myplexplayer.ui.common.formatRuntime
 import com.biskyt.myplexplayer.ui.common.glowRoom
 import com.biskyt.myplexplayer.ui.common.glowRoomPadding
-import com.biskyt.myplexplayer.ui.common.markWatched
 import com.biskyt.myplexplayer.ui.common.moveAction
 import com.biskyt.myplexplayer.ui.common.pageItem
 import com.biskyt.myplexplayer.ui.common.pageKeys
@@ -103,7 +101,6 @@ import com.biskyt.myplexplayer.ui.common.raiseOnFocus
 import com.biskyt.myplexplayer.ui.common.restoreFocusIf
 import com.biskyt.myplexplayer.ui.common.reveal
 import com.biskyt.myplexplayer.ui.common.rowsInView
-import com.biskyt.myplexplayer.ui.common.vodActions
 import com.biskyt.myplexplayer.ui.common.vodDetails
 import com.biskyt.myplexplayer.ui.phone.PhoneBrowse
 import com.biskyt.myplexplayer.ui.theme.LocalAccent
@@ -207,29 +204,6 @@ class VodBrowseViewModel(
     /** Moving a favourite within Favourites. */
     val mover = FavouriteMover(viewModelScope, c.favourites, c.movedOrders) { playlist.value?.id ?: 0 }
 
-    /** Whether [card] has been watched, for its menu; null where it can't be marked. */
-    suspend fun watched(card: VodCard): Boolean? = playlist.value?.let { c.vod.watched(it.id, type, card) }
-
-    fun setWatched(pid: Long, card: VodCard, watched: Boolean) = viewModelScope.launch {
-        c.vod.setWatched(pid, card.id, series = card.id.takeIf { type == CAT_SERIES }, watched)
-    }
-
-    /** Whether a title can be deleted here (the server allows it), for its menu. */
-    suspend fun canDelete(): Boolean = playlist.value?.let { c.vod.canDelete(it.id) } == true
-
-    /** Deletes film or series [card] on the server; the grid follows (refused or out of reach, a notice says so). */
-    fun delete(pid: Long, card: VodCard) = viewModelScope.launch {
-        if (type == CAT_SERIES) c.vod.deleteSeries(pid, card.id) else c.vod.deleteMovie(pid, card.id)
-    }
-
-    /** A series' "Delete watched episodes", for its menu. */
-    fun autoDelete(pid: Long, card: VodCard): AutoDeleteChoice? =
-        if (type == CAT_SERIES) AutoDeleteChoice(viewModelScope, c.vod, pid, card.id) else null
-
-    fun setFavourite(card: VodCard, favourite: Boolean) = viewModelScope.launch {
-        c.vod.setFavourite(playlist.value?.id ?: return@launch, type, card.id, favourite)
-    }
-
     /** The title last opened, to return focus to it when coming back (state: the grid reads it, see focusGone). */
     var focusId by mutableStateOf<Long?>(null)
 
@@ -241,9 +215,14 @@ class VodBrowseViewModel(
         c.sync.refreshVod(playlist.value?.id ?: return)
     }
 
-    fun open(card: VodCard, pid: Long): Screen {
+    /** The grid gives the focus to [card] when it shows again. */
+    fun returnTo(card: VodCard) {
         focusId = card.id
         restoreFocusPending = true
+    }
+
+    fun open(card: VodCard, pid: Long): Screen {
+        returnTo(card)
         return vodDetails(pid, type, card.id)
     }
 }
@@ -384,44 +363,38 @@ private fun Picker(vm: VodBrowseViewModel, pick: VodBrowseViewModel.Pick, view: 
 }
 
 /**
- * Holding OK on a poster: open it, favourites, and in Favourites, move it. The options show once the app's own data is
- * read (favourites, watched), and what the server answers (Delete, Delete watched episodes) is greyed out until then, so
- * that the options do not move (the owner, 2026-12-10).
+ * Holding OK on a poster: the options that a film's or series' card has everywhere ([VodOptions]), and in Favourites,
+ * Move.
  */
 @Composable
 private fun PosterOptions(vm: VodBrowseViewModel, card: VodCard, view: VodView, pid: Long) {
+    val nav = LocalNavigator.current
     val close = { vm.optionsFor = null }
-    val favourites by vm.favouriteIds.collectAsState()
-    val favourite = favourites?.let { card.id in it }
-    val inFavourites = view.show == VodShow.FAVOURITES
-    // Null until read; read, it holds null when it is not known (a series not counted yet).
-    val watchedRead by produceState<List<Boolean?>?>(null, card) { value = listOf(vm.watched(card)) }
-    val watched = watchedRead?.single()
-    val canDelete by produceState<Boolean?>(null, card) { value = vm.canDelete() }
-    val autoDelete = remember(card) { vm.autoDelete(pid, card) }
-    val actions = vodActions(pid, vm.type, card.id, favourite) {
-        vm.setFavourite(card, it)
-        if (!it && inFavourites) {
-            close()
-            vm.removedAt = vm.placeOf(card.id)
-            vm.removedId = card.id
-        }
-    } + listOfNotNull(
-        moveAction(vm.mover, vm.type, card.id, close)?.takeIf { inFavourites && favourite == true },
-        watched?.let { w ->
-            markWatched(w) {
+    // An option that opened a screen: back from it, the grid shows, on this poster, without its options.
+    DisposableEffect(nav, card) {
+        val from = nav.current
+        onDispose {
+            if (nav.current !== from) {
                 close()
-                vm.setWatched(pid, card, it)
+                vm.returnTo(card)
             }
-        } ?: greyedOption(appString(R.string.common_mark_watched)),
-        when {
-            canDelete != true -> greyedDelete(series = vm.type == CAT_SERIES)
-            vm.type == CAT_SERIES -> deleteSeriesAction(card.title, card.episodes) { vm.delete(pid, card) }
-            else -> deleteAction(card.title) { vm.delete(pid, card) }
-        },
-        autoDelete?.action()
+        }
+    }
+    val inFavourites = view.show == VodShow.FAVOURITES
+    VodOptions(
+        pid,
+        vm.type,
+        card,
+        close,
+        move = if (inFavourites) moveAction(vm.mover, vm.type, card.id, close) else null,
+        onFavourite = {
+            if (!it && inFavourites) {
+                close()
+                vm.removedAt = vm.placeOf(card.id)
+                vm.removedId = card.id
+            }
+        }
     )
-    if (favourites != null && watchedRead != null) ItemActionsPanel(card.title, actions, close)
 }
 
 @Composable

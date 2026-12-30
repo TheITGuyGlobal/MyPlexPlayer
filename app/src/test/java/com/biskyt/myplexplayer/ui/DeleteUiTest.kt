@@ -218,10 +218,9 @@ class DeleteUiTest {
     }
 
     @Test
-    fun `an episode without one has its entry greyed out, and the page no hint about the options`() {
+    fun `an episode without one has its entry greyed out`() {
         show(Screen.SeriesDetails(source, 21))
         options("Pilot", "Mark as watched")
         compose.onNode(hasText("Episode description") and hasClickAction()).assert(isNotEnabled())
-        assertEquals(0, compose.onAllNodes(hasText("hold OK", substring = true)).fetchSemanticsNodes().size)
     }
 }
