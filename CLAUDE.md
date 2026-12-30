@@ -695,9 +695,12 @@ touch. It's written in Kotlin with Compose for TV, Media3/ExoPlayer and Room.
     - UK English says "series" for a season, so `vod_season_word`, `vod_seasons_word` and `vod_seasons_of` have entries
       in `values-en-rUS` and `values-en-rGB`.
     - `SeriesCountsUiTest` is on FakePlex. `said` and `waitForLabels` (UiWait.kt) read a row's labels.
-  - In 1.38.0: the shared parts of 1.69.2 to 1.71.0.
+  - In 1.38.0: the shared parts of 1.69.2 to 1.71.1.
     - From 1.70.1 (`08a1896`; merge `bf38440`), "Picture position" on a phone or a tablet, as MyTVPlayer has it. See
       **Picture position** below. `Picture.kt` and its tests are the same.
+    - 1.71.1 (`7998064`; merge `9227447`), in place of 1.69.2's: `KeepInView` in `MoveFavourite.kt`. While a favourite
+      moves, its list scrolls as for the card with focus (`LocalBringIntoViewSpec`: about a third of the way along on a
+      TV), so the next place shows. The file keeps this app's own `save()` and `putBack`.
     - From 1.71.0 (`8890a71`), only core's `StallWatch.kt` and its test, so that the file stays the same. The engine
       here does not count its requests (`Sample.requests` stays 0), so nothing changes: a wait here is 60 s at most,
       less than its 90 s for all requests. The count is for providers that answer "503" after 10 s.
