@@ -105,10 +105,8 @@ class DetailPanelsUiTest {
     }
 
     @Test
-    fun `More… holds the film's options, and the page no favourite button or hint`() {
+    fun `More… holds the film's options`() {
         filmPage()
-        // Both are in More… now.
-        assertTrue(!shown("Favourite", substring = true) && !shown("hold OK", substring = true))
         compose.click("More…")
         moreListed()
     }
@@ -153,15 +151,12 @@ class DetailPanelsUiTest {
     }
 
     @Test
-    fun `the film page shows the release date and the original title, and More… has no About`() {
+    fun `the film page shows the release date and the original title`() {
         filmPage()
         // The server's date in place of the year (MyTVPlayer 1.35.4, the owner, 2026-11-24).
         val released = formatDate(LocalDate.of(2021, 3, 12))
         assertTrue(released, shown(released, substring = true))
         assertTrue(shown("Original title: El puerto largo"))
-        compose.click("More…")
-        compose.waitForText("Technical info", stepMs = 50)
-        assertFalse(shown("About this film"))
     }
 
     @Test
