@@ -81,24 +81,12 @@ class PhonePlayerControlsTest {
     }
 
     @Test
-    fun `an episode's controls`() {
+    fun `an episode's controls have Episodes, and no Next episode, as on a TV`() {
         // Test Show's first episode: its second follows it.
         play(Screen.VodPlayer(playlistId, 211, seriesId = 21), VodPlayerViewModel::class.java)
-        compose.waitForText("Next episode")
         compose.waitForText("Episodes")
+        assertEquals(0, compose.onAllNodes(hasText("Next episode")).fetchSemanticsNodes().size)
         compose.onRoot().captureRoboImage("screenshots/phone-player-episode.png")
-    }
-
-    @Test
-    fun `Next episode plays the next episode in place of this one`() {
-        val navigator = navigators.new(Screen.Home)
-        navigator.push(Screen.VodPlayer(playlistId, 211, seriesId = 21))
-        compose.setContent { MyPlexTheme { NavHost(remember { navigator }) { ScreenContent(it) } } }
-        compose.waitForText("Next episode")
-        compose.onNode(hasText("Next episode") and hasClickAction()).performClick()
-        compose.waitAdvancingClock(stepMs = 50) { (navigator.current.screen as? Screen.VodPlayer)?.itemId == 212L }
-        // In place of the first: Back goes to Home.
-        assertEquals(2, navigator.stack.size)
     }
 
     @Test

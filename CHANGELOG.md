@@ -2,6 +2,9 @@
 
 Each version's section becomes its GitHub release notes, so it is written for the people using the app.
 
+## 1.38.1
+- The phone player has no "Next episode" button, as on a TV.
+
 ## 1.38.0
 - On a phone or tablet, you can put a wide picture at the top of the screen.
 - The picture is in the middle at first. Change it in Settings › Playback, "Picture position".

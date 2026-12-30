@@ -706,6 +706,8 @@ touch. It's written in Kotlin with Compose for TV, Media3/ExoPlayer and Room.
       less than its 90 s for all requests. The count is for providers that answer "503" after 10 s.
     - Left out: 1.69.2's list of playlists after a delete, 1.69.3's address of the free guide, 1.70.0's user agent
       setting and 1.71.0's catch-up times (IPTV only).
+  - In 1.38.1: from 1.70.0 (`6cea34a`), the phone player has no "Next episode" button, as on a TV (the owner,
+    2026-12-30). "Episodes" opens the series page.
   - 1.64.0 to 1.64.3 (the playlist's phone page) do not apply. Their changes to the shared core `net/PhoneForm.kt`
     (`PhoneField`, `PhoneInput`, `PhoneChoice`), `ui/common/PhoneEntry.kt` and the renamed `settings_phone_*` strings
     are not taken (the owner, 2026-12-22: "leave PhoneForm as it is"). So `PhoneForm.kt` here is MyTVPlayer's from

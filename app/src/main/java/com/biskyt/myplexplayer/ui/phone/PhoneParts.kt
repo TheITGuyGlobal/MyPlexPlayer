@@ -87,32 +87,18 @@ internal val PhoneTouch = 44.dp
 private val CHIP_HEIGHT = 48.dp
 
 /**
- * A rounded button with [label], at least [PhoneTouch] high: the accent's colour when [primary], light when [light] (the
- * one that stands out over a video, Next episode), else [PhoneChip]. [icon] goes after the label.
+ * A rounded button with [label], at least [PhoneTouch] high: the accent's colour when [primary], else [PhoneChip].
  */
 @Composable
-internal fun PhonePill(
-    label: String,
-    modifier: Modifier = Modifier,
-    primary: Boolean = false,
-    light: Boolean = false,
-    icon: ImageVector? = null,
-    onClick: () -> Unit
-) {
+internal fun PhonePill(label: String, modifier: Modifier = Modifier, primary: Boolean = false, onClick: () -> Unit) {
     val accent = LocalAccent.current
-    val (fill, text) = when {
-        primary -> accent.color to accent.onAccent
-        light -> Palette.text to Palette.background
-        else -> PhoneChip to Palette.text
-    }
+    val (fill, text) = if (primary) accent.color to accent.onAccent else PhoneChip to Palette.text
     Row(
         modifier.heightIn(min = PhoneTouch).clip(RoundedCornerShape(50)).background(fill)
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = text, fontSize = 14.sp, fontWeight = if (light) FontWeight.Black else FontWeight.ExtraBold, maxLines = 1)
-        icon?.let { Image(it, null, Modifier.size(16.dp), colorFilter = ColorFilter.tint(text)) }
+        Text(label, color = text, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
     }
 }
 
