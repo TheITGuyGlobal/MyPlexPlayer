@@ -115,6 +115,7 @@ import com.biskyt.myplexplayer.ui.vod.episodeAndShowActions
 import com.biskyt.myplexplayer.ui.vod.episodeOwnActions
 import com.biskyt.myplexplayer.ui.vod.filmOwnActions
 import com.biskyt.myplexplayer.ui.vod.greyedOption
+import com.biskyt.myplexplayer.ui.vod.picked
 import com.biskyt.myplexplayer.ui.vod.rememberTitleExtras
 import com.biskyt.myplexplayer.ui.vod.rememberVodFavourite
 import com.biskyt.myplexplayer.ui.vod.titleExtraActions
@@ -639,11 +640,10 @@ internal fun TileOptions(tile: HomeTile, vm: HomeViewModel, pid: Long, movable: 
         is HomeTile.CarryOn -> CarryOnOptions(tile.p, onDismiss)
         // Watched or deleted, a card goes once the server answered. The user can be on another card by then, so only a
         // focus that was on it moves (see KeepsFocus).
-        is HomeTile.New -> VodOptions(pid, tile.type, tile.card, close)
+        is HomeTile.New -> VodOptions(pid, tile.card.picked(tile.type), close)
         is HomeTile.Vod -> VodOptions(
             pid,
-            tile.type,
-            tile.card,
+            tile.card.picked(tile.type),
             close,
             move = if (movable) moveAction(vm.mover, tile.type, tile.card.id, close, VOD_ROW_LIMIT) else null,
             onFavourite = { if (!it) onDismiss(true) }

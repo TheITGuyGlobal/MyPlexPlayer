@@ -60,6 +60,7 @@ fun PhonePersonPage(
     screen: Screen.Person,
     vm: PersonViewModel,
     open: (LibraryTitle) -> Unit,
+    showOptions: (LibraryTitle) -> Unit,
     openTmdb: ((PersonCredit) -> Unit)?,
     showBiography: () -> Unit
 ) {
@@ -83,7 +84,7 @@ fun PhonePersonPage(
                     }
                 }
                 page == null -> item { PhoneSmallText(stringResource(R.string.common_loading), Modifier.padding(horizontal = PhoneGutter)) }
-                else -> personSections(page, open, openTmdb)
+                else -> personSections(page, open, showOptions, openTmdb)
             }
         }
     }
@@ -151,11 +152,18 @@ private fun Biography(bio: String, showBiography: () -> Unit) {
 }
 
 /** "In your library", "Also appears in" and "All credits", each only when it has something. */
-private fun LazyListScope.personSections(page: PersonPage, open: (LibraryTitle) -> Unit, openTmdb: ((PersonCredit) -> Unit)?) {
+private fun LazyListScope.personSections(
+    page: PersonPage,
+    open: (LibraryTitle) -> Unit,
+    showOptions: (LibraryTitle) -> Unit,
+    openTmdb: ((PersonCredit) -> Unit)?
+) {
     if (page.library.isNotEmpty()) {
         item(key = "library") {
             PosterSection(stringResource(R.string.vod_person_library), page.library) { t ->
-                PhonePoster(t.posterUrl, t.title, cardLine(t.show, t.year, t.role, t.kind).orEmpty(), onLongClick = { open(t) }) { open(t) }
+                PhonePoster(t.posterUrl, t.title, cardLine(t.show, t.year, t.role, t.kind).orEmpty(), onLongClick = {
+                    showOptions(t)
+                }) { open(t) }
             }
         }
     }

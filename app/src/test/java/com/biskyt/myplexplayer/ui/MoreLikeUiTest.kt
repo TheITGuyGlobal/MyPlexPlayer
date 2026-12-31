@@ -2,10 +2,12 @@ package com.biskyt.myplexplayer.ui
 
 import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher.Companion.keyIsDefined
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isNotEnabled
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import com.biskyt.myplexplayer.testutil.BoardTitles
@@ -139,6 +141,24 @@ class MoreLikeUiTest {
         compose.click("Sintel")
         compose.waitAdvancingClock(stepMs = 50) { screen is Screen.MovieDetails }
         assertEquals(Screen.MovieDetails(source, 12), screen)
+    }
+
+    @Test
+    fun `holding OK opens the options of a title on the server, and a deleted one is only a suggestion again`() {
+        tmdb.use(app.container)
+        show(longHarbour)
+        compose.waitForText("2010 · In your library", stepMs = 50)
+        val held = keyIsDefined(SemanticsActions.OnLongClick)
+        compose.onNode(hasText("Paper Boats") and held).performSemanticsAction(SemanticsActions.OnLongClick)
+        compose.settle()
+        assertEquals("not on the server: no options", 1, compose.onAllNodes(isRoot()).fetchSemanticsNodes().size)
+        compose.onNode(hasText("Sintel") and held).performSemanticsAction(SemanticsActions.OnLongClick)
+        compose.waitForText("Open movie", stepMs = 50)
+        compose.click("Delete…")
+        compose.waitForText("Keep it", stepMs = 50)
+        compose.click("Delete")
+        compose.waitAdvancingClock(stepMs = 50) { plex.deleted == listOf("12") && !shown("In your library") }
+        assertTrue(shown("Sintel"))
     }
 
     @Test

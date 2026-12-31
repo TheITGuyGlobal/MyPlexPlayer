@@ -711,6 +711,11 @@ touch. It's written in Kotlin with Compose for TV, Media3/ExoPlayer and Room.
     - Also 1.72.0 (`94cd61b`; merge `fd743d8`): a card's options are the same on every screen (the owner, 2026-12-30).
       See **A card's options** below. `VodOptions.kt` and `FindProgramme.kt` are this app's own (its options have the
       Plex parts). `vodActions` is deleted. Left out: Download, and its `rememberTmdb` (none here).
+  - In 1.40.0: 1.73.0 (`b6f2dc3`; merge `ebd5f39`): the options menu on the posters of "More like this" and of a person's
+    page, when the server has the title (`PickedTitle`, `VodCard.picked`, `TitleCard(onLongClick)`). This app's own: a
+    title deleted there leaves "In your library", or is only TMDB's suggestion again (`deletedTitles`),
+    and its own page under them closes (`awaitDeleted`). Left out: the
+    show's favourite option on an episode's Continue watching card (here already).
   - 1.64.0 to 1.64.3 (the playlist's phone page) do not apply. Their changes to the shared core `net/PhoneForm.kt`
     (`PhoneField`, `PhoneInput`, `PhoneChoice`), `ui/common/PhoneEntry.kt` and the renamed `settings_phone_*` strings
     are not taken (the owner, 2026-12-22: "leave PhoneForm as it is"). So `PhoneForm.kt` here is MyTVPlayer's from
@@ -1158,7 +1163,7 @@ These are built in already (or planned, for the Plex ones). Keep them when chang
   `TitleExtrasRead` and `OptionsInPlaceUiTest`.
 - **A card's options are the same on every screen** (1.39.0, the owner, 2026-12-30, from MyTVPlayer 1.72.0):
   - A film or series: `VodOptions` (`ui/vod/VodOptions.kt`), on Home's favourites and recently added rows, in the grids,
-    in Search and for the launcher. It has the page's More… options, with Watched and Delete. A place adds only Move. A
+    in Search, on "More like this" and a person's page, and for the launcher. It has the page's More… options, with Watched and Delete. A place adds only Move. A
     new option for a card goes there, not in a screen. The title pages' More… have their own lists: add it there too.
   - A Continue watching card keeps its own options (`CarryOnOptions`), with no Delete the series (the owner, 2026-11-25).
   - A TV programme: `ChannelOptionsPanel` (`ui/live/ChannelOptionsSheet.kt`), in the TV guide and Search. Live TV adds

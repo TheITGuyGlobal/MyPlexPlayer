@@ -383,8 +383,7 @@ private fun PosterOptions(vm: VodBrowseViewModel, card: VodCard, view: VodView, 
     val inFavourites = view.show == VodShow.FAVOURITES
     VodOptions(
         pid,
-        vm.type,
-        card,
+        card.picked(vm.type),
         close,
         move = if (inFavourites) moveAction(vm.mover, vm.type, card.id, close) else null,
         onFavourite = {

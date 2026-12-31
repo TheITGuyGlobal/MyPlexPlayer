@@ -79,6 +79,7 @@ import com.biskyt.myplexplayer.ui.phone.PhoneSearch
 import com.biskyt.myplexplayer.ui.theme.LocalFormFactor
 import com.biskyt.myplexplayer.ui.theme.Palette
 import com.biskyt.myplexplayer.ui.vod.VodOptions
+import com.biskyt.myplexplayer.ui.vod.picked
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -367,7 +368,7 @@ fun SearchScreen(initialQuery: String = "") {
 internal fun ResultOptions(item: Picked, pid: Long, vm: SearchViewModel, onDismiss: () -> Unit) {
     when (item) {
         is Picked.Channel -> ChannelResultOptions(item, pid, vm, onDismiss)
-        is Picked.Vod -> VodOptions(pid, item.type, item.card, onDismiss, onWatched = vm::titleMarked)
+        is Picked.Vod -> VodOptions(pid, item.card.picked(item.type), onDismiss, onWatched = vm::titleMarked)
     }
 }
 

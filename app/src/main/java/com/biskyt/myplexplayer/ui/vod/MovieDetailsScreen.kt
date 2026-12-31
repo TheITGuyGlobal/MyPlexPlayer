@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -118,6 +119,10 @@ class MovieDetailsViewModel(private val c: AppContainer, private val playlistId:
      */
     val trailers by derivedStateOf { TitleTrailers(details?.trailers.orEmpty(), tmdb?.trailers.orEmpty()) }
 
+    /** The film was deleted, here or from a card's options on a page opened from this one: the page closes. */
+    var gone by mutableStateOf(false)
+        private set
+
     init {
         viewModelScope.launch {
             try {
@@ -129,6 +134,10 @@ class MovieDetailsViewModel(private val c: AppContainer, private val playlistId:
         // A key added from More…: TMDB's trailers and art come without the page being opened again. Before the page
         // has settled, its own look-up uses the new key.
         onTmdbKeyAdded(c) { if (settled) lookUpTmdb() }
+        viewModelScope.launch {
+            c.vod.awaitDeleted(playlistId, streamId)
+            gone = true
+        }
     }
 
     private suspend fun lookUpTmdb() {
@@ -147,8 +156,8 @@ class MovieDetailsViewModel(private val c: AppContainer, private val playlistId:
 
     fun setWatched(watched: Boolean) = viewModelScope.launch { c.vod.setWatched(playlistId, streamId, series = null, watched) }
 
-    /** Deletes it on the server, then [gone] (refused or out of reach, a notice says so and the page stays). */
-    fun delete(gone: () -> Unit) = viewModelScope.launch { if (c.vod.deleteMovie(playlistId, streamId)) gone() }
+    /** Deletes it on the server, and the page closes (refused or out of reach, a notice says so and the page stays). */
+    fun delete() = viewModelScope.launch { c.vod.deleteMovie(playlistId, streamId) }
 }
 
 /** The panels over the film page. */
@@ -158,6 +167,7 @@ private enum class FilmPanel { NONE, MORE, CAST, TECH, TRAILERS }
 fun MovieDetailsScreen(screen: Screen.MovieDetails) {
     val vm = appViewModel { MovieDetailsViewModel(it, screen.playlistId, screen.streamId) }
     val nav = LocalNavigator.current
+    if (vm.gone) LaunchedEffect(Unit) { nav.pop() }
     val movie = vm.movie ?: return
     val progress by vm.progress.collectAsState()
     // What is open over the page: More… (its button, holding OK, or Menu), or a panel opened from it. Kept with the
@@ -190,7 +200,7 @@ fun MovieDetailsScreen(screen: Screen.MovieDetails) {
         if (panel == FilmPanel.CAST) castFocus = 0
         open = panel
     }
-    FilmPanels(vm, movie, progress?.finished == true, open, castFocus, openCrew, show, openTmdb, trailerScreen) { nav.pop() }
+    FilmPanels(vm, movie, progress?.finished == true, open, castFocus, openCrew, show, openTmdb, trailerScreen)
 }
 
 /** The panel [open] over the film page ([show] changes it): its own composable, so the page does not recompose with it. */
@@ -205,8 +215,7 @@ private fun FilmPanels(
     openPerson: (Int, CastMember) -> Unit,
     show: (FilmPanel) -> Unit,
     playTrailer: (String) -> Unit,
-    trailerScreen: (Long) -> Screen,
-    gone: () -> Unit
+    trailerScreen: (Long) -> Screen
 ) {
     val d = vm.details
     val used = vm.moreUsed
@@ -239,7 +248,7 @@ private fun FilmPanels(
                 favourite,
                 { vm.toggleFavourite() },
                 details,
-                delete = if (canDelete) ({ vm.delete(gone) }) else null
+                delete = if (canDelete) ({ vm.delete() }) else null
             )
             BoardActionsPanel(movie.title, panelLine(movie.year ?: d?.year, d?.genres.orEmpty()), actions, close, used = used)
         }

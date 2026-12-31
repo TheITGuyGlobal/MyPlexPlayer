@@ -2,6 +2,9 @@
 
 Each version's section becomes its GitHub release notes, so it is written for the people using the app.
 
+## 1.40.0
+- Hold OK on a poster in "More like this" or on a person's page for its options.
+
 ## 1.39.0
 - The options of a movie or show are the same in Search, Movies, TV Shows and Home.
 - The options of a TV programme in Search are the same as in the TV guide.
