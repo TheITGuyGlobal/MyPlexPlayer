@@ -18,6 +18,10 @@ on:
         description: "Use an edit that is open already (it may hold changes made by hand in the Developer Console)"
         type: boolean
         default: false
+      description:
+        description: "Also send the description in store/listing/amazon-description.txt"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -69,6 +73,8 @@ jobs:
           CODE: ${{ steps.release.outputs.code }}
           SUBMIT: ${{ inputs.submit }}
           USE_OPEN_EDIT: ${{ inputs.use_open_edit }}
+          DESCRIPTION: ${{ inputs.description }}
         run: |
           python3 .github/scripts/amazon-upload.py "amazon/MyPlexPlayer-$VERSION.apk" amazon/notes.txt "$CODE" \
-            $([ "$SUBMIT" = true ] || echo --no-submit) $([ "$USE_OPEN_EDIT" != true ] || echo --use-open-edit)
+            $([ "$SUBMIT" = true ] || echo --no-submit) $([ "$USE_OPEN_EDIT" != true ] || echo --use-open-edit) \
+            $([ "$DESCRIPTION" != true ] || echo --description store/listing/amazon-description.txt)

@@ -32,7 +32,9 @@ def show(store: str, language: str, listing: dict) -> None:
         there = value if isinstance(value, str) else "\n".join(map(str, value))
         print(f"\n===== {store} {language} {field}\n{there}")
         if field in FILES:
-            ours = (LISTING / FILES[field]).read_text(encoding="utf-8")
+            # Amazon has its own description.
+            name = "amazon-description.txt" if (store, field) == ("Amazon", "fullDescription") else FILES[field]
+            ours = (LISTING / name).read_text(encoding="utf-8")
             lines = [" ".join(line.split()) for line in ours.strip().splitlines()]
             theirs = [" ".join(line.split()) for line in there.strip().splitlines()]
             changes = list(difflib.unified_diff(lines, theirs, "store/listing", store, lineterm="", n=0))

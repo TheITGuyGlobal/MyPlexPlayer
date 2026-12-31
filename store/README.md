@@ -73,14 +73,17 @@ nothing. Do not start it while a release runs.
 ## Listing text
 
 The text is in `listing/`. The publishing guide copies it for a browser agent: when the two differ, `listing/` is right.
-Keep the feature list in step with README.md's. The same text goes to both stores. Write it in English (United Kingdom)
-for Play, which is the listing's default language, and in English (US) for Amazon.
+Keep the feature list in step with README.md's. Write it in English (United Kingdom) for Play, which is
+the listing's default language. Amazon has its own description, in English (US).
 
 | File | Field | Limit |
 |---|---|---|
 | `listing/title.txt` | App name | 30 characters |
 | `listing/short-description.txt` | Short description (Amazon's too) | 80 characters |
-| `listing/full-description.txt` | Full description | 4000 characters |
+| `listing/full-description.txt` | Full description (Play) | 4000 characters |
+| `listing/amazon-description.txt` | Full description (Amazon; the owner's text, 2026-12-31) | 4000 characters |
+
+To send Amazon's description, see RELEASING.md › Amazon Appstore.
 
 **Amazon product feature bullets** (if asked, up to 5):
 - Fast and lightweight

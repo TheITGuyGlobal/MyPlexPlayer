@@ -1,6 +1,6 @@
 """Sends a release's APK and notes to the Amazon Appstore, through Amazon's App Submission API, and submits it.
 
-Usage: amazon-upload.py <apk> <notes.txt> <versionCode> [--no-submit] [--use-open-edit]
+Usage: amazon-upload.py <apk> <notes.txt> <versionCode> [--no-submit] [--use-open-edit] [--description file]
 Needs AMAZON_CLIENT_ID, AMAZON_CLIENT_SECRET and AMAZON_APP_ID in the environment (see RELEASING.md).
 
 The steps:
@@ -9,7 +9,8 @@ The steps:
 3. Replaces the old APK's file with the new one, which keeps its device list and DRM answer. If Amazon refuses that,
    the run stops and changes nothing more: it never uploads a new file or deletes an APK (the owner, 2026-12-03: a
    new file means a new review, with emails to Amazon's support). Tell the owner, who decides what to do.
-4. Puts the notes in the "Recent changes" of every English listing.
+4. Puts the notes in the "Recent changes" of every English listing. With --description, that file's text also becomes
+   the listing's full description.
 5. Prints the devices that Amazon offers the APK to. It only reads them: the list is changed in the console.
 6. Commits the edit, which sends it to Amazon's review. --no-submit leaves the edit open, to check in the console.
 An edit that is open already is used only with --use-open-edit: it can hold changes made by hand in the console. A
@@ -90,6 +91,7 @@ def main():
     parser.add_argument("version_code", type=int)
     parser.add_argument("--no-submit", action="store_true", help="leave the edit open, unsubmitted")
     parser.add_argument("--use-open-edit", action="store_true", help="carry on in an edit that is open already")
+    parser.add_argument("--description", help="a file with the listing's full description, to send too")
     args = parser.parse_args()
     apk_path, notes_path, version_code, submit = args.apk, args.notes, args.version_code, not args.no_submit
     names = ("AMAZON_CLIENT_ID", "AMAZON_CLIENT_SECRET", "AMAZON_APP_ID")
@@ -97,6 +99,7 @@ def main():
     if missing:
         fail(f"No {', '.join(missing)} secret (see RELEASING.md)")
     notes = open(notes_path, encoding="utf-8").read().strip()
+    description = open(args.description, encoding="utf-8").read().strip() if args.description else None
 
     form = urllib.parse.urlencode({
         "grant_type": "client_credentials",
@@ -148,11 +151,13 @@ def main():
     for code in languages:
         listing, etag = etag_of("GET", f"{edits}/listings/{code}", token)
         listing["recentChanges"] = notes
+        if description:
+            listing["fullDescription"] = description
         call("PUT", f"{edits}/listings/{code}", token, json.dumps(listing).encode(), {
             "Content-Type": "application/json",
             "If-Match": etag,
         })
-        print(f"Recent changes set for {code}")
+        print(f"Recent changes{' and the description' if description else ''} set for {code}")
 
     print_devices(edits, token)
 
