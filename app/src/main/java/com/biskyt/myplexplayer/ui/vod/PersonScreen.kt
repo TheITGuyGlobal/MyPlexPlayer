@@ -51,6 +51,8 @@ import com.biskyt.myplexplayer.core.vod.CastMember
 import com.biskyt.myplexplayer.data.LibraryTitle
 import com.biskyt.myplexplayer.data.Notice
 import com.biskyt.myplexplayer.data.PersonPage
+import com.biskyt.myplexplayer.data.db.CAT_MOVIE
+import com.biskyt.myplexplayer.data.db.CAT_SERIES
 import com.biskyt.myplexplayer.ui.LocalNavigator
 import com.biskyt.myplexplayer.ui.Screen
 import com.biskyt.myplexplayer.ui.appViewModel
@@ -64,6 +66,7 @@ import com.biskyt.myplexplayer.ui.common.formatDate
 import com.biskyt.myplexplayer.ui.common.initials
 import com.biskyt.myplexplayer.ui.common.quietFocus
 import com.biskyt.myplexplayer.ui.common.rememberFirstFocus
+import com.biskyt.myplexplayer.ui.common.vodDetails
 import com.biskyt.myplexplayer.ui.phone.PhonePersonPage
 import com.biskyt.myplexplayer.ui.theme.BoardStyle
 import com.biskyt.myplexplayer.ui.theme.LocalFormFactor
@@ -94,6 +97,12 @@ class PersonViewModel(private val c: AppContainer, private val screen: Screen.Pe
 
     init {
         load()
+        // Deleted from its options, or on its page: it leaves "In your library".
+        viewModelScope.launch {
+            c.vod.deletedTitles.collect { (pid, id) ->
+                if (pid == screen.playlistId) page = page?.run { copy(library = library.filter { it.id != id }) }
+            }
+        }
     }
 
     fun load() = viewModelScope.launch {
@@ -131,7 +140,7 @@ class PersonViewModel(private val c: AppContainer, private val screen: Screen.Pe
 
 /**
  * The person's photo, name and a line about them, their biography (cut short, with "Full biography"). Then "In your
- * library" (OK opens the title's page), "Also appears in" and "All credits". A part with no data is left out. Down
+ * library" (OK opens the title's page, holding OK its options), "Also appears in" and "All credits". A part with no data is left out. Down
  * scrolls the page.
  */
 @Composable
@@ -145,8 +154,10 @@ fun PersonScreen(screen: Screen.Person) {
     var reading by remember { mutableStateOf<Job?>(null) }
     var biography by rememberSaveable { mutableStateOf(false) }
     val open = { t: LibraryTitle ->
-        nav.push(if (t.show) Screen.SeriesDetails(screen.playlistId, t.id) else Screen.MovieDetails(screen.playlistId, t.id))
+        t.picked().let { nav.push(vodDetails(screen.playlistId, it.type, it.id)) }
     }
+    var options by remember { mutableStateOf<PickedTitle?>(null) }
+    val showOptions = { t: LibraryTitle -> options = t.picked() }
     val openTmdb: ((PersonCredit) -> Unit)? = if (tmdbOn == true) {
         // One read at a time: a second OK while it runs does not open a second page.
         { c -> if (reading?.isActive != true) reading = scope.launch { vm.tmdbScreen(c)?.let(nav::push) } }
@@ -160,29 +171,37 @@ fun PersonScreen(screen: Screen.Person) {
             when {
                 error != null -> item { Box(Modifier.padding(start = SIDE, top = 40.dp)) { ErrorRetry(error) { vm.load() } } }
                 page == null -> item { Muted(stringResource(R.string.common_loading), Modifier.padding(start = SIDE, top = 40.dp)) }
-                else -> sections(page, first = page.biography == null, open, openTmdb)
+                else -> sections(page, first = page.biography == null, open, showOptions, openTmdb)
             }
         }
     } else {
         // A phone or an unfolded foldable (the owner, 2026-11-25): its own layout, with the same parts.
-        PhonePersonPage(screen, vm, open, openTmdb) { biography = true }
+        PhonePersonPage(screen, vm, open, showOptions, openTmdb) { biography = true }
     }
+    options?.let { VodOptions(screen.playlistId, it, { options = null }) }
     if (biography) page?.let { p -> p.biography?.let { BiographyPanel(p.name, it) { biography = false } } }
 }
 
 /**
  * The page's parts under the header. The first card or row has the remote when [first] (no biography button). [open]
- * opens a title on the server. [openTmdb], with a TMDB key, opens one that is not on its TMDB page (as MyTVPlayer's
- * person page does).
+ * opens a title on the server, and [showOptions] its options. [openTmdb], with a TMDB key, opens one that is not on its
+ * TMDB page (as MyTVPlayer's person page does).
  */
-private fun LazyListScope.sections(page: PersonPage, first: Boolean, open: (LibraryTitle) -> Unit, openTmdb: ((PersonCredit) -> Unit)?) {
+private fun LazyListScope.sections(
+    page: PersonPage,
+    first: Boolean,
+    open: (LibraryTitle) -> Unit,
+    showOptions: (LibraryTitle) -> Unit,
+    openTmdb: ((PersonCredit) -> Unit)?
+) {
     var focus = first
     fun takesFocus(): Boolean = focus.also { focus = false }
     if (page.library.isNotEmpty()) {
         val f = takesFocus()
         item {
             PosterRow(stringResource(R.string.vod_person_library), page.library, f, top = FIRST_GAP) { t, modifier ->
-                TitleCard(t.title, t.posterUrl, cardLine(t.show, t.year, t.role, t.kind), modifier) { open(t) }
+                val line = cardLine(t.show, t.year, t.role, t.kind)
+                TitleCard(t.title, t.posterUrl, line, modifier, onLongClick = { showOptions(t) }) { open(t) }
             }
         }
     }
@@ -318,6 +337,9 @@ fun aboutLine(page: PersonPage?, role: String?, title: String): String? = listOf
     page?.died?.let { appString(R.string.vod_person_died, formatDate(it)) },
     role?.let { appString(R.string.vod_person_role_in, it, title) },
 ).joinToString(" · ").ifEmpty { null }
+
+/** A title of the person's that the server has, for its options. */
+private fun LibraryTitle.picked() = PickedTitle(if (show) CAT_SERIES else CAT_MOVIE, id, title)
 
 /** Under a card: "TV show · Mara" or "2019 · Director". */
 internal fun cardLine(show: Boolean, year: Int?, role: String?, kind: String?): String? = listOfNotNull(

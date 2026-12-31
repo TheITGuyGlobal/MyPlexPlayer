@@ -6,12 +6,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import com.biskyt.myplexplayer.testutil.BoardTitles
@@ -149,6 +151,16 @@ class PhoneScreensUiTest {
         tap("Sintel")
         compose.waitAdvancingClock(stepMs = 50) { screen is Screen.MovieDetails }
         assertEquals(Screen.MovieDetails(source, 12), screen)
+    }
+
+    @Test
+    fun `a long press on a suggestion on the server opens its options`() {
+        tmdb.use(app.container)
+        show(Screen.MoreLike(source, FakeTmdb.FILM, series = false, "The Long Harbour", Tab.MOVIES))
+        compose.waitForText("2010 · In your library", stepMs = 50)
+        compose.onNode(hasText("Sintel") and hasClickAction()).performSemanticsAction(SemanticsActions.OnLongClick)
+        compose.waitForText("Open movie", stepMs = 50)
+        compose.waitForText("Mark as watched", stepMs = 50)
     }
 
     @Test

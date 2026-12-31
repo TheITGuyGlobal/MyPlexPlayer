@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,12 +45,15 @@ import com.biskyt.myplexplayer.ui.theme.FormFactor
 import com.biskyt.myplexplayer.ui.theme.LocalFormFactor
 import com.biskyt.myplexplayer.ui.theme.Palette
 import com.biskyt.myplexplayer.ui.vod.MoreLikeViewModel
+import com.biskyt.myplexplayer.ui.vod.PickedTitle
 import com.biskyt.myplexplayer.ui.vod.TitleTrailers
 import com.biskyt.myplexplayer.ui.vod.TmdbTitleViewModel
+import com.biskyt.myplexplayer.ui.vod.VodOptions
 import com.biskyt.myplexplayer.ui.vod.aboutLine
 import com.biskyt.myplexplayer.ui.vod.nextEpisodeLine
 import com.biskyt.myplexplayer.ui.vod.originalTitle
 import com.biskyt.myplexplayer.ui.vod.people
+import com.biskyt.myplexplayer.ui.vod.picked
 import com.biskyt.myplexplayer.ui.vod.seasonName
 import com.biskyt.myplexplayer.ui.vod.seriesStatusLine
 import com.biskyt.myplexplayer.ui.vod.seriesStatusOf
@@ -89,7 +93,7 @@ internal fun PhoneLoadState(error: String?, loaded: Boolean, modifier: Modifier 
 
 /**
  * "More like Dune", then the suggestions in a grid, as the Movies and TV Shows tabs show posters. A tap on one on the
- * server opens its page there; on another, its TMDB page.
+ * server opens its page there, and a long press its options. On another, either opens its TMDB page.
  */
 @Composable
 fun PhoneMoreLike(screen: Screen.MoreLike, vm: MoreLikeViewModel) {
@@ -107,6 +111,7 @@ fun PhoneMoreLike(screen: Screen.MoreLike, vm: MoreLikeViewModel) {
 private fun SimilarGrid(screen: Screen.MoreLike, vm: MoreLikeViewModel, wide: Boolean) {
     val nav = LocalNavigator.current
     val page = vm.page
+    var options by remember { mutableStateOf<PickedTitle?>(null) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val (columns, width) = gridColumns(maxWidth, wide)
         LazyVerticalGrid(
@@ -128,13 +133,14 @@ private fun SimilarGrid(screen: Screen.MoreLike, vm: MoreLikeViewModel, wide: Bo
                         card?.title ?: s.title,
                         similarLine(card?.year ?: s.year, s.score, card != null).orEmpty(),
                         width = width,
-                        onLongClick = open,
+                        onLongClick = t.picked(screen)?.let { { options = it } } ?: open,
                         onClick = open
                     )
                 }
             }
         }
     }
+    options?.let { VodOptions(screen.playlistId, it, { options = null }) }
 }
 
 /**

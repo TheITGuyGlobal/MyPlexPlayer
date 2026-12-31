@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -21,11 +22,14 @@ import com.biskyt.myplexplayer.R
 import com.biskyt.myplexplayer.appString
 import com.biskyt.myplexplayer.data.SimilarPage
 import com.biskyt.myplexplayer.data.SimilarTitle
+import com.biskyt.myplexplayer.data.db.CAT_MOVIE
+import com.biskyt.myplexplayer.data.db.CAT_SERIES
 import com.biskyt.myplexplayer.ui.LocalNavigator
 import com.biskyt.myplexplayer.ui.Screen
 import com.biskyt.myplexplayer.ui.appViewModel
 import com.biskyt.myplexplayer.ui.common.ErrorRetry
 import com.biskyt.myplexplayer.ui.common.Muted
+import com.biskyt.myplexplayer.ui.common.vodDetails
 import com.biskyt.myplexplayer.ui.phone.PhoneMoreLike
 import com.biskyt.myplexplayer.ui.theme.BoardStyle
 import com.biskyt.myplexplayer.ui.theme.LocalFormFactor
@@ -47,6 +51,9 @@ class MoreLikeViewModel(private val c: AppContainer, private val screen: Screen.
 
     init {
         load()
+        // A title deleted from its options, or on its page: the suggestions are matched to the server's titles again, as it
+        // can have another copy (TMDB's answer is kept, so nothing is asked again).
+        viewModelScope.launch { c.vod.deletedTitles.collect { (pid, _) -> if (pid == screen.playlistId) load() } }
     }
 
     fun load() = viewModelScope.launch {
@@ -63,8 +70,8 @@ class MoreLikeViewModel(private val c: AppContainer, private val screen: Screen.
 }
 
 /**
- * "More like Dune", then the suggestions in TMDB's order. OK on one that is on the server opens its page there; on
- * another, it opens its TMDB page (with "Find in your library"). With no suggestions at all, a line says so.
+ * "More like Dune", then the suggestions in TMDB's order. OK on one that is on the server opens its page there, and
+ * holding OK its options. On another, OK opens its TMDB page (with "Find in your library"). With no suggestions at all, a line says so.
  */
 @Composable
 fun MoreLikeScreen(screen: Screen.MoreLike) {
@@ -72,6 +79,7 @@ fun MoreLikeScreen(screen: Screen.MoreLike) {
     if (!LocalFormFactor.current.isTv) return PhoneMoreLike(screen, vm)
     val nav = LocalNavigator.current
     val page = vm.page
+    var options by remember { mutableStateOf<PickedTitle?>(null) }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
         item {
             Text(
@@ -88,14 +96,20 @@ fun MoreLikeScreen(screen: Screen.MoreLike) {
             error != null -> item { Box(below) { ErrorRetry(error) { vm.load() } } }
             page == null -> item { Muted(stringResource(R.string.common_loading), below) }
             page.titles.isEmpty() -> item { Muted(stringResource(R.string.vod_similar_none), below) }
-            else -> item { Suggestions(page.titles) { nav.push(similarScreen(screen, it)) } }
+            else -> item { Suggestions(screen, page.titles, { options = it }) { nav.push(similarScreen(screen, it)) } }
         }
     }
+    options?.let { VodOptions(screen.playlistId, it, { options = null }) }
 }
 
-/** The suggestions in one row, which has the remote. One on the server says so under its card. */
+/** The suggestions in one row, which has the remote. One on the server says so under its card, and has its options. */
 @Composable
-private fun Suggestions(titles: List<SimilarTitle>, open: (SimilarTitle) -> Unit) {
+private fun Suggestions(
+    screen: Screen.MoreLike,
+    titles: List<SimilarTitle>,
+    showOptions: (PickedTitle) -> Unit,
+    open: (SimilarTitle) -> Unit
+) {
     PosterRow(stringResource(R.string.vod_similar_suggested), titles, focus = true, top = FIRST_GAP) { t, modifier ->
         val s = t.suggestion
         val card = t.card
@@ -103,18 +117,23 @@ private fun Suggestions(titles: List<SimilarTitle>, open: (SimilarTitle) -> Unit
             card?.title ?: s.title,
             card?.imageUrl ?: s.posterUrl,
             similarLine(card?.year ?: s.year, s.score, card != null),
-            modifier
+            modifier,
+            onLongClick = t.picked(screen)?.let { { showOptions(it) } }
         ) {
             open(t)
         }
     }
 }
 
+/** The server's title for a suggestion of [screen], for its options. Null when the server does not have it. */
+internal fun SimilarTitle.picked(screen: Screen.MoreLike): PickedTitle? = card?.picked(if (screen.series) CAT_SERIES else CAT_MOVIE)
+
 /** A suggestion's page: the server's, where it has the title; else TMDB's. */
 internal fun similarScreen(screen: Screen.MoreLike, t: SimilarTitle): Screen {
     val id = screen.playlistId
-    val card = t.card ?: return Screen.TmdbTitle(id, t.suggestion.id, screen.series, t.suggestion.title, t.suggestion.posterUrl, screen.tab)
-    return if (screen.series) Screen.SeriesDetails(id, card.id) else Screen.MovieDetails(id, card.id)
+    val picked = t.picked(screen)
+        ?: return Screen.TmdbTitle(id, t.suggestion.id, screen.series, t.suggestion.title, t.suggestion.posterUrl, screen.tab)
+    return vodDetails(id, picked.type, picked.id)
 }
 
 /** Under a card: "2019 · TMDB 78%", or "2019 · In your library" ([inLibrary]). A part not known is left out. */

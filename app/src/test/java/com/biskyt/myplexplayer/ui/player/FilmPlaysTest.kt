@@ -1,8 +1,10 @@
 package com.biskyt.myplexplayer.ui.player
 
 import android.os.Looper
+import android.os.SystemClock
 import androidx.media3.common.Player
 import androidx.test.core.app.ApplicationProvider
+import com.biskyt.myplexplayer.data.db.VOD_MOVIE
 import com.biskyt.myplexplayer.player.PlaybackEngine
 import com.biskyt.myplexplayer.testutil.FakePlex
 import com.biskyt.myplexplayer.testutil.FileReply
@@ -12,8 +14,10 @@ import com.biskyt.myplexplayer.testutil.createUiComposeRule
 import com.biskyt.myplexplayer.testutil.sinkRenderers
 import com.biskyt.myplexplayer.ui.Screen
 import java.time.Duration
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertNull
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Rule
@@ -72,5 +76,23 @@ class FilmPlaysTest {
             vm.engine?.player?.let { it.playbackState == Player.STATE_READY && it.currentPosition > 2_000 } == true
         }
         until("the server was not told") { plex.reports.any { it[0] == "11" && it[1] == "playing" } }
+    }
+
+    @Test
+    fun `a film deleted while its player waits closes the player, and its progress is not saved again`() {
+        val vm = VodPlayerViewModel(app.container, app, Screen.VodPlayer(source, 11)).also { vm = it }
+        until("the film did not play") { vm.engine?.player?.playbackState == Player.STATE_READY }
+        fun saved() = runBlocking { app.container.vod.progress(source, VOD_MOVIE, 11) }
+        // Near its end, so that the pause counts as watching it.
+        vm.engine!!.player.run {
+            seekTo(duration - 1_000)
+            pause()
+        }
+        until("the pause was not saved") { saved() != null }
+        val deleting = app.container.appScope.async { app.container.vod.deleteMovie(source, 11) }
+        until("the player did not close") { vm.exit && deleting.isCompleted }
+        val waited = SystemClock.uptimeMillis() + 1_000
+        until("time did not go on") { SystemClock.uptimeMillis() > waited }
+        assertNull(saved())
     }
 }

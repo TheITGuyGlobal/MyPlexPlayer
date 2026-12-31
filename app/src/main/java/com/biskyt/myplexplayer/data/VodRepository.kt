@@ -35,6 +35,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.first
 
 /** What a grid of movies or series shows: one [category] (null: all), which of them ([show]), in what order ([sort]). */
 data class VodView(val category: String? = null, val show: VodShow = VodShow.ALL, val sort: VodSort = VodSort.TITLE)
@@ -74,11 +75,19 @@ class VodRepository(
     private val vod = db.vod()
     private val categories = db.categories()
 
-    // Not replayed: only grids open as a title is deleted need to hear of it (the buffer is so the emit never waits).
+    // Not replayed: only screens open as a title is deleted need to hear of it (the buffer is so the emit never waits).
     private val deleted = MutableSharedFlow<Pair<Long, Long>>(extraBufferCapacity = 8)
 
-    /** Films and series deleted from here (source, title), as they go: a grid moves the remote on once its list catches up. */
+    /**
+     * Films and series deleted from here (source, title), as they go: an open screen that shows one takes it out, and
+     * its own page closes.
+     */
     val deletedTitles: SharedFlow<Pair<Long, Long>> = deleted
+
+    /** Waits until title [id] is deleted from here, for its own page to close. */
+    suspend fun awaitDeleted(playlistId: Long, id: Long) {
+        deleted.first { it == playlistId to id }
+    }
 
     // maxSize drops pages scrolled far away, so browsing tens of thousands of titles doesn't keep them all.
     private val paging = PagingConfig(pageSize = 48, prefetchDistance = 24, initialLoadSize = 72, enablePlaceholders = true, maxSize = 300)

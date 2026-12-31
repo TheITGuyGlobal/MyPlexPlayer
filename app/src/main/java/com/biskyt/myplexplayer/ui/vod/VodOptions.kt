@@ -21,11 +21,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 
+/** A film or series of the server whose options are open, as [VodOptions] needs it (a series' [episodes], if known). */
+data class PickedTitle(val type: String, val id: Long, val title: String, val episodes: Int? = null)
+
+/** This card's title, for its options. */
+fun VodCard.picked(type: String) = PickedTitle(type, id, title, episodes)
+
 /**
  * The options of a film's or series' card, the same everywhere (the owner, 2026-12-30, MyTVPlayer 1.72.0): Home's
- * favourites and recently added rows, the Movies and TV Shows grids, Search and the TV's home screen. They are: open its
- * page, watched, its favourite, [move] (only for a card in a list of favourites), what its page's More… offers
- * ([titleExtraActions]), a series' "Delete watched episodes", and Delete.
+ * favourites and recently added rows, the Movies and TV Shows grids, Search, More like this, a person's page and the
+ * TV's home screen. They are: open its page, watched, its favourite, [move] (only for a card in a list of
+ * favourites), what its page's More… offers ([titleExtraActions]), a series' "Delete watched episodes", and Delete.
  *
  * They show once the app's own data is read (the favourite, watched), and what the server answers is greyed out until
  * then, so that the options do not move (the owner, 2026-12-10). The work runs on the app's scope, so the options can
@@ -36,16 +42,15 @@ import kotlinx.coroutines.withContext
 @Suppress("LongParameterList") // the card, and what its place does with it
 fun VodOptions(
     playlistId: Long,
-    type: String,
-    card: VodCard,
+    card: PickedTitle,
     onDismiss: () -> Unit,
     move: ItemAction? = null,
     onFavourite: (Boolean) -> Unit = {},
     onWatched: () -> Unit = {}
 ) {
     val c = LocalContext.current.container
+    val (type, id, title) = card
     val film = type == CAT_MOVIE
-    val id = card.id
     val favourite = rememberVodFavourite(c, playlistId, type, id)
     // Null until read; read, it holds null when it is not known (a series not counted yet).
     val watched by produceState<List<Boolean?>?>(null, playlistId, type, id) { value = listOf(c.vod.watched(playlistId, type, id)) }
@@ -71,18 +76,18 @@ fun VodOptions(
         c.answer({ if (film) vod.deleteMovie(playlistId, id) else vod.deleteSeries(playlistId, id) }) {}
     }.takeIf { canDelete == true }
     val ready = favourite != null && watched != null
-    TitleOptions(playlistId, id, film, card.title, read.extras, listOf(page), onDismiss, ready) { open ->
+    TitleOptions(playlistId, id, film, title, read.extras, listOf(page), onDismiss, ready) { open ->
         val details = listOfNotNull(move.takeIf { favourite == true }) +
-            titleExtraActions(c, playlistId, id, film, card.title, read.extras, open, read.reading)
+            titleExtraActions(c, playlistId, id, film, title, read.extras, open, read.reading)
         if (film) {
-            filmOwnActions(card.title, watched?.single() == true, setWatched, favourite, setFavourite, details, delete)
+            filmOwnActions(title, watched?.single() == true, setWatched, favourite, setFavourite, details, delete)
         } else {
             listOf(
                 watched?.single()?.let { markWatched(it, setWatched) } ?: greyedOption(appString(R.string.common_mark_watched)),
                 favouriteOption(favourite, setFavourite)
             ) + details + listOfNotNull(
                 autoDelete?.action(),
-                delete?.let { deleteSeriesAction(card.title, read.extras?.episodes?.size ?: card.episodes, it) }
+                delete?.let { deleteSeriesAction(title, read.extras?.episodes?.size ?: card.episodes, it) }
                     ?: greyedDelete(series = true)
             )
         }

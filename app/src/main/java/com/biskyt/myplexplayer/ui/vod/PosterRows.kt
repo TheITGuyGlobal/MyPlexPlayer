@@ -48,12 +48,20 @@ internal fun <T> PosterRow(heading: String, items: List<T>, focus: Boolean, top:
     }
 }
 
-/** A poster 140 by 210, the title and a dim line under it. */
+/** A poster 140 by 210, the title and a dim line under it. [onLongClick] opens the options of a title on the server. */
 @Composable
-internal fun TitleCard(title: String, imageUrl: String?, line: String?, modifier: Modifier, onClick: () -> Unit) {
+@Suppress("LongParameterList") // what the card shows, and what it does
+internal fun TitleCard(
+    title: String,
+    imageUrl: String?,
+    line: String?,
+    modifier: Modifier,
+    onLongClick: (() -> Unit)? = null,
+    onClick: () -> Unit
+) {
     PosterTile(
         onClick,
-        null,
+        onLongClick,
         modifier,
         listOfNotNull(title, line),
         width = POSTER,

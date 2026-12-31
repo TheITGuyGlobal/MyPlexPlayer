@@ -19,6 +19,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.biskyt.myplexplayer.R
 import com.biskyt.myplexplayer.data.db.CAT_MOVIE
 import com.biskyt.myplexplayer.data.db.CAT_SERIES
+import com.biskyt.myplexplayer.testutil.FakePerson
 import com.biskyt.myplexplayer.testutil.FakePlex
 import com.biskyt.myplexplayer.testutil.Navigators
 import com.biskyt.myplexplayer.testutil.TestApp
@@ -33,6 +34,7 @@ import com.biskyt.myplexplayer.testutil.waitAdvancingClock
 import com.biskyt.myplexplayer.testutil.waitForEnabled
 import com.biskyt.myplexplayer.testutil.waitForFocus
 import com.biskyt.myplexplayer.testutil.waitForText
+import com.biskyt.myplexplayer.ui.common.Tab
 import com.biskyt.myplexplayer.ui.theme.MyPlexTheme
 import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.runBlocking
@@ -77,6 +79,7 @@ class VodOptionsUiTest {
                 FakePlex.Programme("Other $i $n")
             }
         }
+        plex.people = listOf(FakePerson(PERSON, "tag", "Rebecca Lane", media = listOf("51", "77")))
         source = app.container.addSyncedHomePlex(plex)
         app.container.vod.setFavourite(source, CAT_MOVIE, 51, true)
         app.container.vod.setFavourite(source, CAT_SERIES, 77, true)
@@ -94,6 +97,9 @@ class VodOptionsUiTest {
     private fun push(screen: Screen) = compose.runOnUiThread { navigator.push(screen) }
 
     private fun card(title: String) = hasText(title) and keyIsDefined(SemanticsActions.OnLongClick)
+
+    /** A person's page, with only what the server has of theirs. */
+    private val person get() = Screen.Person(source, PERSON, null, "Rebecca Lane", null, null, "Dune", Tab.MOVIES)
 
     /** Opens the options of [title]'s first card shown (or its [last]), and waits until the server answered them. */
     private fun openOptions(title: String, last: Boolean = false) {
@@ -126,6 +132,9 @@ class VodOptionsUiTest {
         push(if (type == CAT_MOVIE) Screen.Movies() else Screen.Series())
         openOptions(title)
         assertEquals(search, labels())
+        push(person)
+        openOptions(title)
+        assertEquals(search, labels())
         // Home's recently added row, then its row of favourites, which has an order of its own.
         push(Screen.Home)
         openOptions(title)
@@ -139,10 +148,11 @@ class VodOptionsUiTest {
     }
 
     @Test
-    fun `a film has the same options in Search, in Movies and on Home`() = assertSameOptions(CAT_MOVIE, "Dune")
+    fun `a film has the same options in Search, in Movies, on a person's page and on Home`() = assertSameOptions(CAT_MOVIE, "Dune")
 
     @Test
-    fun `a series has the same options in Search, in TV Shows and on Home`() = assertSameOptions(CAT_SERIES, "Line of Duty")
+    fun `a series has the same options in Search, in TV Shows, on a person's page and on Home`() =
+        assertSameOptions(CAT_SERIES, "Line of Duty")
 
     @Test
     fun `back from a screen that an option opened, the focus is on the card, without its options`() {
@@ -170,6 +180,22 @@ class VodOptionsUiTest {
         compose.click("Delete")
         compose.waitAdvancingClock(stepMs = 50) { plex.deleted == listOf("51") && !shown("Dune") }
         compose.waitForFocus("Dunkirk")
+    }
+
+    @Test
+    fun `a film deleted on a person's page leaves it, and its own page under it closes`() {
+        show(Screen.Settings)
+        push(Screen.MovieDetails(source, 51))
+        compose.waitForText("More…", stepMs = 50)
+        push(person)
+        openOptions("Dune")
+        compose.click("Delete…")
+        compose.waitForText("Keep it", stepMs = 50)
+        compose.click("Delete")
+        compose.waitAdvancingClock(stepMs = 50) { plex.deleted == listOf("51") && !shown("Dune") }
+        compose.waitForFocus("Line of Duty")
+        compose.runOnUiThread { navigator.pop() }
+        compose.waitAdvancingClock(stepMs = 50) { navigator.current.screen == Screen.Settings }
     }
 
     @Test
@@ -226,5 +252,9 @@ class VodOptionsUiTest {
         compose.click("Find series")
         compose.waitAdvancingClock(stepMs = 50) { navigator.current.screen is Screen.SeriesDetails }
         assertEquals(Screen.SeriesDetails(source, 77, season = 1, episode = 1), navigator.current.screen)
+    }
+
+    private companion object {
+        const val PERSON = 900L
     }
 }

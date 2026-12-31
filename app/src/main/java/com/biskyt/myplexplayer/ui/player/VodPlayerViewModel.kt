@@ -341,6 +341,12 @@ class VodPlayerViewModel(c: AppContainer, appContext: Context, private val scree
 
     init {
         c.sync.playerOpened()
+        // The player can wait under a person's page, where its title can be deleted.
+        viewModelScope.launch {
+            c.vod.awaitDeleted(screen.playlistId, favouriteId)
+            deleted = true
+            stop()
+        }
         viewModelScope.launch { c.vod.observeFavourite(screen.playlistId, favouriteType, favouriteId).collect { favourite = it } }
         if (screen.trailer == null) {
             viewModelScope.launch {
@@ -533,13 +539,16 @@ class VodPlayerViewModel(c: AppContainer, appContext: Context, private val scree
     /** Whether progress was saved since this title started playing: later saves then follow at once. */
     private var saving = false
 
+    /** The film or series was deleted while the player waited under a page: it closes, and its progress is not saved again. */
+    private var deleted = false
+
     /** Taken now and written in the app's scope, so it completes even as the screen closes ([stopped]: playback ends). */
     private fun save(stopped: Boolean = false) {
         // A trailer is never saved or reported: it isn't the title itself.
         if (screen.trailer != null) return
         // The server's stream ends with playback, saved or not (before it has started, there's nothing to save).
         if (stopped) current?.stream?.plex?.let { plex -> c.appScope.launch { plex.close() } }
-        val row = snapshot() ?: return
+        val row = snapshot()?.takeUnless { deleted } ?: return
         if (!countsAsWatching(playedMs, saving, row.finished)) return
         saving = true
         val stream = current?.stream ?: return

@@ -159,7 +159,7 @@ class SeriesDetailsViewModel(
     /** Seasons asked of TMDB, or being asked: each once, unless it gave nothing (then again when shown again). */
     private val tmdbAsked = mutableSetOf<Int>()
 
-    /** The series was deleted here (or with its last episode): the page closes. */
+    /** The series was deleted (or its last episode was), here or on a page opened from this one: the page closes. */
     var gone by mutableStateOf(false)
         private set
 
@@ -208,6 +208,10 @@ class SeriesDetailsViewModel(
             // The episodes' descriptions read without a key are read again, with TMDB's words where the server has none.
             details?.episodes?.filter { it.id in described }?.forEach { loadDescribed(it, again = true) }
             if (settled) details?.info?.let { loadExtras(it) }
+        }
+        viewModelScope.launch {
+            c.vod.awaitDeleted(playlistId, seriesId)
+            gone = true
         }
     }
 
@@ -347,8 +351,8 @@ class SeriesDetailsViewModel(
         viewModelScope.launch {
             when (c.vod.deleteEpisode(playlistId, seriesId, e.id)) {
                 VodRepository.EpisodeDeleted.EPISODE -> load()
-                VodRepository.EpisodeDeleted.SERIES -> gone = true
-                VodRepository.EpisodeDeleted.NOTHING -> Unit
+                // With its last episode, the series went too: the page closes (see [gone]).
+                VodRepository.EpisodeDeleted.SERIES, VodRepository.EpisodeDeleted.NOTHING -> Unit
             }
         }
     }
@@ -363,7 +367,7 @@ class SeriesDetailsViewModel(
     fun similar(title: String, tmdbId: Int) = Screen.MoreLike(playlistId, tmdbId, series = true, title, Tab.SERIES)
 
     /** Deletes the series on the server, every episode with it; the page closes (refused or out of reach, a notice says so). */
-    fun deleteSeries() = viewModelScope.launch { if (c.vod.deleteSeries(playlistId, seriesId)) gone = true }
+    fun deleteSeries() = viewModelScope.launch { c.vod.deleteSeries(playlistId, seriesId) }
 }
 
 /** The panels over the series page. */
