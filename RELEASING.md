@@ -83,6 +83,7 @@ upload** workflow (`amazon-upload.yml`, input `tag`, run on `main`) sends it wit
   - Amazon refuses to replace an app bundle uploaded in the console, and an APK whose minSdk is lower than the old
     one's (1.22.0 and later, minSdk 25, after 1.16.x, minSdk 28).
 - It puts the same short notes as Play's "What's new" in each English listing's "Recent changes".
+- With "Also send the description" ticked, it also sends `store/listing/amazon-description.txt` as the full description.
 - It prints the devices that Amazon offers the app to, with their status (look for the Fire OS 6 devices). It does not
   change the list: change it in the Developer Console, under the APK's device support.
 - It submits the edit for Amazon's review. Untick "Submit for review" to leave the edit open and check it in the

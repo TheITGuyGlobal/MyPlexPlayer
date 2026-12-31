@@ -1,0 +1,15 @@
+MyPlexPlayer is a lightweight, fast, simple player for your own Plex Media Server. It is free, with no ads and no tracking.
+
+• Plays your movies and TV shows, with no transcoding
+• Skips intros and credits
+• Supports 4K, HDR10+, Dolby Vision and Dolby Atmos
+• Live TV, TV guide and DVR from your Plex server
+• Search across movies, TV shows, channels and programs
+• Optimized for TV remote
+• Provides up next and recently added rows for TV launcher integration
+
+You need your own Plex Media Server and a Plex account. Live TV and DVR also need a tuner and Plex Pass. The app has no content of its own.
+
+Works with Fire OS 6 or later.
+
+MyPlexPlayer is an independent app. It is not made or endorsed by Plex, Inc.
