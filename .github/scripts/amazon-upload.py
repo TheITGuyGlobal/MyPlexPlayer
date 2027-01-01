@@ -1,6 +1,7 @@
 """Sends a release's APK and notes to the Amazon Appstore, through Amazon's App Submission API, and submits it.
 
 Usage: amazon-upload.py <apk> <notes.txt> <versionCode> [--no-submit] [--use-open-edit] [--description file]
+       [--delete-rejected]
 Needs AMAZON_CLIENT_ID, AMAZON_CLIENT_SECRET and AMAZON_APP_ID in the environment (see RELEASING.md).
 
 The steps:
@@ -15,6 +16,8 @@ The steps:
 6. Commits the edit, which sends it to Amazon's review. --no-submit leaves the edit open, to check in the console.
 An edit that is open already is used only with --use-open-edit: it can hold changes made by hand in the console. A
 second run with --use-open-edit submits an edit that an earlier --no-submit run left open.
+An edit that Amazon rejected stays open. --delete-rejected deletes it first, and the new edit is a copy of the live app.
+Each use needs the owner's approval.
 Every PUT and the commit send the ETag of the item they change (If-Match), as the API asks.
 """
 import argparse
@@ -91,6 +94,7 @@ def main():
     parser.add_argument("version_code", type=int)
     parser.add_argument("--no-submit", action="store_true", help="leave the edit open, unsubmitted")
     parser.add_argument("--use-open-edit", action="store_true", help="carry on in an edit that is open already")
+    parser.add_argument("--delete-rejected", action="store_true", help="delete an edit that Amazon rejected (ask the owner)")
     parser.add_argument("--description", help="a file with the listing's full description, to send too")
     args = parser.parse_args()
     apk_path, notes_path, version_code, submit = args.apk, args.notes, args.version_code, not args.no_submit
@@ -112,10 +116,16 @@ def main():
     app = API + os.environ["AMAZON_APP_ID"]
 
     # The open edit, if there is one ({} when none), else a new one: a copy of the live app.
-    edit, _ = call("GET", f"{app}/edits", token)
+    edit, etag = call("GET", f"{app}/edits", token)
+    if args.delete_rejected and edit and edit.get("status") == "REJECTED":
+        for part in ("apks", "listings"):  # kept in the run's log, as the delete cannot be undone
+            print(f"The rejected edit's {part}: {json.dumps(call('GET', f'{app}/edits/{edit["id"]}/{part}', token)[0])}")
+        call("DELETE", f"{app}/edits/{edit['id']}", token, headers={"If-Match": etag})
+        print(f"Deleted the rejected edit {edit['id']}")
+        edit = None
     if edit and edit.get("id"):
         if edit.get("status") != "IN_PROGRESS":
-            fail(f"The open edit is {edit.get('status')}: wait until Amazon's review of it ends")
+            fail(f"The open edit is {edit.get('status')}: wait until Amazon's review of it ends, or ask the owner if it is rejected")
         # An open edit can hold changes made by hand in the Developer Console: a commit would submit them too.
         if not args.use_open_edit:
             fail("The app has an open edit: finish or delete it in the Developer Console, or run with 'Use open edit'")
@@ -133,7 +143,7 @@ def main():
     if any(a.get("versionCode") == version_code for a in apks):
         print(f"The edit has versionCode {version_code} already")
     elif len(apks) != 1:
-        fail(f"The edit has {len(apks)} APKs, not 1: nothing was changed. Ask the owner what to do")
+        fail(f"The edit has {len(apks)} APKs, not 1: no APK was changed. Ask the owner what to do")
     else:
         old = apks[0]
         if old.get("versionCode", 0) > version_code:

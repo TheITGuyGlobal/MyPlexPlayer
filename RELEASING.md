@@ -88,6 +88,8 @@ upload** workflow (`amazon-upload.yml`, input `tag`, run on `main`) sends it wit
   change the list: change it in the Developer Console, under the APK's device support.
 - It submits the edit for Amazon's review. Untick "Submit for review" to leave the edit open and check it in the
   Developer Console first. Then submit it there, or run the workflow again with "Use open edit" ticked.
+- A version that Amazon rejected also stays as an open edit, and stops the run. "Delete the open edit first if Amazon
+  rejected it" deletes it. Use it only with the owner's approval each time (first given on 2027-01-01, for 1.38.0).
 - It stops when the app already has an open edit, which can hold changes made by hand. Tick "Use open edit" to carry on
   in it.
 
