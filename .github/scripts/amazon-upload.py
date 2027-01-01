@@ -1,7 +1,6 @@
 """Sends a release's APK and notes to the Amazon Appstore, through Amazon's App Submission API, and submits it.
 
 Usage: amazon-upload.py <apk> <notes.txt> <versionCode> [--no-submit] [--use-open-edit] [--description file]
-       [--delete-rejected]
 Needs AMAZON_CLIENT_ID, AMAZON_CLIENT_SECRET and AMAZON_APP_ID in the environment (see RELEASING.md).
 
 The steps:
@@ -16,8 +15,8 @@ The steps:
 6. Commits the edit, which sends it to Amazon's review. --no-submit leaves the edit open, to check in the console.
 An edit that is open already is used only with --use-open-edit: it can hold changes made by hand in the console. A
 second run with --use-open-edit submits an edit that an earlier --no-submit run left open.
-An edit that Amazon rejected stays open. --delete-rejected deletes it first, and the new edit is a copy of the live app.
-Each use needs the owner's approval.
+An edit that Amazon rejected stays there, and the API cannot delete it. The run makes a new one next to it, or if Amazon
+refuses that, puts the release in the rejected one. Both hold only what was submitted before.
 Every PUT and the commit send the ETag of the item they change (If-Match), as the API asks.
 """
 import argparse
@@ -38,8 +37,9 @@ def fail(message):
     sys.exit(1)
 
 
-def call(method, url, token=None, body=None, headers=None):
-    """Sends one request. Returns the reply's JSON (None when empty) and its ETag. An HTTP error stops the run."""
+def call(method, url, token=None, body=None, headers=None, refusals=()):
+    """Sends one request. Returns the reply's JSON (None when empty) and its ETag. An HTTP error stops the run, but one
+    of [refusals] is printed and gives None."""
     request = urllib.request.Request(url, data=body, method=method, headers=headers or {})
     if token:
         request.add_header("Authorization", f"Bearer {token}")
@@ -49,6 +49,9 @@ def call(method, url, token=None, body=None, headers=None):
             return (json.loads(text) if text.strip() else None), reply.headers.get("ETag")
     except urllib.error.HTTPError as e:
         detail = f"{method} {url.replace(API, '')}: HTTP {e.code} {e.read().decode('utf-8', 'replace')[:500]}"
+        if e.code in refusals:
+            print(detail)
+            return None, None
         fail(detail)
     except (urllib.error.URLError, TimeoutError) as e:
         # The request may still have reached Amazon (an upload stored, say): a run again with --use-open-edit carries on.
@@ -94,7 +97,6 @@ def main():
     parser.add_argument("version_code", type=int)
     parser.add_argument("--no-submit", action="store_true", help="leave the edit open, unsubmitted")
     parser.add_argument("--use-open-edit", action="store_true", help="carry on in an edit that is open already")
-    parser.add_argument("--delete-rejected", action="store_true", help="delete an edit that Amazon rejected (ask the owner)")
     parser.add_argument("--description", help="a file with the listing's full description, to send too")
     args = parser.parse_args()
     apk_path, notes_path, version_code, submit = args.apk, args.notes, args.version_code, not args.no_submit
@@ -116,16 +118,16 @@ def main():
     app = API + os.environ["AMAZON_APP_ID"]
 
     # The open edit, if there is one ({} when none), else a new one: a copy of the live app.
-    edit, etag = call("GET", f"{app}/edits", token)
-    if args.delete_rejected and edit and edit.get("status") == "REJECTED":
-        for part in ("apks", "listings"):  # kept in the run's log, as the delete cannot be undone
-            print(f"The rejected edit's {part}: {json.dumps(call('GET', f'{app}/edits/{edit["id"]}/{part}', token)[0])}")
-        call("DELETE", f"{app}/edits/{edit['id']}", token, headers={"If-Match": etag})
-        print(f"Deleted the rejected edit {edit['id']}")
-        edit = None
-    if edit and edit.get("id"):
+    edit, _ = call("GET", f"{app}/edits", token)
+    if edit and edit.get("status") == "REJECTED":
+        if args.use_open_edit:
+            fail("The open edit is the one that Amazon rejected: run without 'Use open edit'")
+        new, _ = call("POST", f"{app}/edits", token, refusals=(400, 409, 412))
+        print(f"Made the edit {new['id']}, next to the rejected one" if new else "Amazon makes no new edit: the rejected one is used")
+        edit = new or edit
+    elif edit and edit.get("id"):
         if edit.get("status") != "IN_PROGRESS":
-            fail(f"The open edit is {edit.get('status')}: wait until Amazon's review of it ends, or ask the owner if it is rejected")
+            fail(f"The open edit is {edit.get('status')}: wait until Amazon's review of it ends")
         # An open edit can hold changes made by hand in the Developer Console: a commit would submit them too.
         if not args.use_open_edit:
             fail("The app has an open edit: finish or delete it in the Developer Console, or run with 'Use open edit'")
@@ -174,7 +176,9 @@ def main():
     if not submit:
         print("The edit stays open (--no-submit): check it in the Developer Console")
         return
-    _, etag = etag_of("GET", f"{app}/edits", token)
+    current, etag = etag_of("GET", f"{app}/edits", token)
+    if current.get("id") != edit["id"]:
+        fail(f"Amazon's open edit is {current.get('id')}, not {edit['id']}: submit it in the Developer Console")
     call("POST", f"{edits}/commit", token, b"", {"If-Match": etag})
     print("Submitted: Amazon reviews it, then publishes it (this can take some hours)")
 
